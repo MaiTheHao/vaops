@@ -18,7 +18,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
@@ -62,7 +61,7 @@ class AuthenticationFilterTest {
     assertEquals(permissions, principal.permissions());
 
     List<String> authorityStrings = auth.getAuthorities().stream()
-        .map(GrantedAuthority::getAuthority)
+        .map(t -> t.getAuthority())
         .toList();
 
     // Internal Spring Security GrantedAuthorities have ROLE_ prefix for roles

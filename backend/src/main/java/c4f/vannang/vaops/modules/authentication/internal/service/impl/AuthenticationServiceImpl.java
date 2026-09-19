@@ -61,6 +61,7 @@ class AuthenticationServiceImpl implements AuthenticationService {
   private final DeterministicHashStrategyFactory deterministicHashStrategyFactory;
   private final AuthorizationAPIService authorizationAPIService;
 
+  // Prevent timing attacks when account does not exist
   private static final String DUMMY_HASH = "$2a$10$7EqJtq98hPqEX7fNZaFWoOhi8Lh5W4YN8V8k9w9V3d5zP2Vx1bG0y";
 
   @Override
