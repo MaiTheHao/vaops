@@ -136,3 +136,10 @@ vaops/
 - **Email:** cokhivannang@gmail.com
 - **Business Hours:** Monday - Saturday, 7:30 AM - 4:30 PM (ICT)
 
+---
+
+## License
+
+Copyright (c) 2025 Mai Thế Hào (C4F). All rights reserved. Proprietary software, see [LICENSE](LICENSE).
+
+
