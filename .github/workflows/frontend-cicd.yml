@@ -1,16 +1,17 @@
 name: VAOPS Angular Frontend CI/CD
 
 on:
-  push:
-    branches: ['master']
-    paths:
-      - '.github/workflows/frontend-cicd.yml'
-      - 'frontend/**'
-  pull_request:
-    branches: ['master']
-    paths:
-      - '.github/workflows/frontend-cicd.yml'
-      - 'frontend/**'
+  workflow_dispatch:
+#   push:
+#     branches: ['master']
+#     paths:
+#       - '.github/workflows/frontend-cicd.yml'
+#       - 'frontend/**'
+#   pull_request:
+#     branches: ['master']
+#     paths:
+#       - '.github/workflows/frontend-cicd.yml'
+#       - 'frontend/**'
 
 jobs:
   test-and-build:

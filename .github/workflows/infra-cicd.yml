@@ -1,16 +1,17 @@
 name: VAOPS Infra Deploy
 
 on:
-  push:
-    branches: ['master']
-    paths:
-      - '.github/workflows/infra-cicd.yml'
-      - 'infra/**'
-  pull_request:
-    branches: ['master']
-    paths:
-      - '.github/workflows/infra-cicd.yml'
-      - 'infra/**'
+  workflow_dispatch:
+#   push:
+#     branches: ['master']
+#     paths:
+#       - '.github/workflows/infra-cicd.yml'
+#       - 'infra/**'
+#   pull_request:
+#     branches: ['master']
+#     paths:
+#       - '.github/workflows/infra-cicd.yml'
+#       - 'infra/**'
 
 jobs:
   deploy:
