@@ -17,27 +17,28 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "System Health", description = "Public & authenticated system check endpoints")
 public class VaopsApplicationController {
 
-    @GetMapping({"/hello", "/api/v1/hello"})
-    @Operation(summary = "Public health check endpoint")
-    @SecurityRequirements({})
-    @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "System health status payload")
-    })
-    public Map<String, Object> getHello() {
-        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
-        return Map.of("name", "VAOPS System", "time", now.toString());
-    }
+  @GetMapping({ "/hello", "/api/v1/hello" })
+  @Operation(summary = "Public health check endpoint")
+  @SecurityRequirements({})
+  @ApiResponses({
+    @ApiResponse(responseCode = "200", description = "System health status payload")
+  })
+  public Map<String, Object> getHello() {
+    OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+    return Map.of("name", "VAOPS System", "time", now.toString());
+  }
 
-    @GetMapping({"/hello-authed", "/api/v1/hello-authed"})
-    @Operation(summary = "Authenticated health check endpoint")
-    @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Authenticated system health status payload"),
-        @ApiResponse(responseCode = "401", description = "Unauthenticated")
-    })
-    public Map<String, Object> getHelloAuthed(@AuthenticationPrincipal AuthenticatedPrincipal principal) {
-        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
-        String name = principal != null ? principal.accountName() : "Authenticated User";
-        return Map.of("name", "VAOPS System (Authed)", "time", now.toString(), "user", name);
-    }
+  @GetMapping({ "/hello-authed", "/api/v1/hello-authed" })
+  @Operation(summary = "Authenticated health check endpoint")
+  @ApiResponses({
+    @ApiResponse(responseCode = "200", description = "Authenticated system health status payload"),
+    @ApiResponse(responseCode = "401", description = "Unauthenticated")
+  })
+  public Map<String, Object> getHelloAuthed(
+      @AuthenticationPrincipal
+      AuthenticatedPrincipal principal) {
+    OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+    String name = principal != null ? principal.accountName() : "Authenticated User";
+    return Map.of("name", "VAOPS System (Authed)", "time", now.toString(), "user", name);
+  }
 }
-
