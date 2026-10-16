@@ -19,7 +19,7 @@ public record RoleWebResponseDto(
         @Schema(description = "Whether the role is active", example = "true")
         boolean active,
 
-        @Schema(description = "Set of permissions assigned to this role")
+        @Schema(description = "Set of permissions assigned to this role", example = "[{\"id\":\"123e4567-e89b-12d3-a456-426614174000\",\"code\":\"USER:READ\"}]")
         Set<PermissionWebResponseDto> permissions,
 
         @Schema(description = "Role creation timestamp", example = "2026-01-01T00:00:00Z")
