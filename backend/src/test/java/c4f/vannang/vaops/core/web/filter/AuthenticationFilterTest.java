@@ -1,25 +1,31 @@
 package c4f.vannang.vaops.core.web.filter;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import java.util.List;
+import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.servlet.HandlerExceptionResolver;
+
+import c4f.vannang.vaops.core.constant.AuthConstant;
 import c4f.vannang.vaops.modules.identity.api.service.IdentityUserAPIService;
 import c4f.vannang.vaops.shared.feature.security.AuthenticatedPrincipal;
 import c4f.vannang.vaops.shared.feature.security.UserAuthenticationToken;
 import c4f.vannang.vaops.shared.feature.token.AccessTokenSpec;
 import c4f.vannang.vaops.shared.feature.token.claims.AccessTokenClaims;
 import jakarta.servlet.FilterChain;
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import java.util.List;
-import java.util.UUID;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.web.servlet.HandlerExceptionResolver;
 
 @ExtendWith(MockitoExtension.class)
 class AuthenticationFilterTest {
@@ -46,7 +52,8 @@ class AuthenticationFilterTest {
     List<String> permissions = List.of("USER:READ", "ROLE:CREATE");
     AccessTokenClaims claims = new AccessTokenClaims(userId, "admin.user", roles, permissions);
 
-    when(request.getHeader("Authorization")).thenReturn("Bearer sample-valid-token");
+    when(request.getCookies()).thenReturn(
+        new Cookie[] { new Cookie(AuthConstant.ACCESS_TOKEN_KEY, "sample-valid-token") });
     when(accessTokenSpec.validate("sample-valid-token")).thenReturn(claims);
 
     filter.doFilterInternal(request, response, filterChain);
