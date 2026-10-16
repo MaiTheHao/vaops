@@ -18,11 +18,8 @@ import c4f.vannang.vaops.modules.authorization.api.dto.RoleDto;
 import c4f.vannang.vaops.modules.authorization.api.service.AuthorizationAPIService;
 import c4f.vannang.vaops.modules.authorization.api.util.PermissionUtils;
 import c4f.vannang.vaops.modules.identity.api.dto.FindByIdQuery;
-import c4f.vannang.vaops.modules.identity.api.dto.FindForAuthQuery;
-import c4f.vannang.vaops.modules.identity.api.dto.RecordFailedLoginRequest;
 import c4f.vannang.vaops.modules.identity.api.dto.RecordSuccessfulLoginRequest;
 import c4f.vannang.vaops.modules.identity.api.dto.RegisterRequest;
-import c4f.vannang.vaops.modules.identity.api.dto.UserAuthDto;
 import c4f.vannang.vaops.modules.identity.api.dto.UserDto;
 import c4f.vannang.vaops.modules.identity.api.service.IdentityUserAPIService;
 import c4f.vannang.vaops.shared.enumeration.DeterministicHashAlgorithm;
@@ -42,7 +39,6 @@ import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -51,7 +47,6 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 class AuthenticationServiceImpl implements AuthenticationService {
 
-  private final PasswordEncoder passwordEncoder;
   private final IdentityUserAPIService identityUserService;
   private final AccessTokenSpec accessTokenSpec;
   private final RefreshTokenSpec refreshTokenSpec;
@@ -61,79 +56,44 @@ class AuthenticationServiceImpl implements AuthenticationService {
   private final DeterministicHashStrategyFactory deterministicHashStrategyFactory;
   private final AuthorizationAPIService authorizationAPIService;
 
-  // Prevent timing attacks when account does not exist
-  private static final String DUMMY_HASH = "$2a$10$7EqJtq98hPqEX7fNZaFWoOhi8Lh5W4YN8V8k9w9V3d5zP2Vx1bG0y";
-
   @Override
   public LoginCommandResult login(LoginCommand command) {
     try {
-      UserAuthDto userAuth = identityUserService
-          .getUserForAuth(new FindForAuthQuery(command.accountName()))
-          .orElse(null);
+      UserDto user = identityUserService.verifyCredentials(command.accountName(), command.password());
+      UUID userId = user.id();
 
-      if (userAuth == null) {
-        passwordEncoder.matches(command.password(), DUMMY_HASH);
-        throw new UnauthenticatedException("Invalid credentials");
-      }
-
-      boolean passwordMatches = passwordEncoder.matches(command.password(), userAuth.passwordHash());
-
-      if (userAuth.lockedUntil() != null && Instant.now().isBefore(userAuth.lockedUntil())) {
-        throw new UnauthenticatedException("Invalid credentials");
-      }
-
-      if (!userAuth.active()) {
-        throw new UnauthenticatedException("Invalid credentials");
-      }
-
-      if (!passwordMatches) {
-        try {
-          identityUserService.recordFailedLogin(new RecordFailedLoginRequest(command.accountName()));
-        } catch (RuntimeException e) {
-          log.warn("Failed to record failed login", e);
-        }
-        throw new UnauthenticatedException("Invalid credentials");
-      }
-
-      UUID userId = userAuth.id();
-
-      AccessTokenClaims accessClaims = buildAccessTokenClaims(userId, command.accountName());
+      AccessTokenClaims accessClaims = buildAccessTokenClaims(userId, user.accountName());
       RefreshTokenClaims refreshClaims = new RefreshTokenClaims(userId);
-
       String accessToken = accessTokenSpec.generate(accessClaims);
       String refreshToken = refreshTokenSpec.generate(refreshClaims);
 
-      String tokenHash = deterministicHashStrategyFactory
-          .getStrategy(DeterministicHashAlgorithm.SHA_256)
-          .hash(refreshToken);
+      String tokenHash = deterministicHashStrategyFactory.getStrategy(DeterministicHashAlgorithm.SHA_256).hash(refreshToken);
+      Instant expiredAt = Instant.now().plusMillis(authProperties.getJwt().getRefreshExpirationMs());
 
-      Instant expiredAt =
-          Instant.now().plusMillis(authProperties.getJwt().getRefreshExpirationMs());
-      RefreshToken entity = RefreshToken.create(userId, tokenHash, expiredAt);
-      refreshTokenWriteRepository.save(entity);
-
+      refreshTokenWriteRepository.save(RefreshToken.create(userId, tokenHash, expiredAt));
       identityUserService.recordSuccessfulLogin(new RecordSuccessfulLoginRequest(userId));
-
       return new LoginCommandResult(accessToken, refreshToken);
-
-    } catch (AbstractPlatformException e) {
-      throw e;
-    } catch (Exception e) {
-      log.error("Login failed: {}", e.getMessage(), e);
-      throw new InternalServerException("Unexpected error while logging in. Please try again.", e);
+    } catch (AbstractPlatformException ex) {
+      throw ex;
+    } catch (Exception ex) {
+      log.error("Unexpected error while logging in", ex);
+      throw new InternalServerException("Unexpected error while logging in. Please try again.", ex);
     }
   }
 
   @Override
+  @Transactional
   public RegisterCommandResult register(RegisterCommand command) {
     try {
-      RegisterRequest identityRegisterRequest = new RegisterRequest(command.accountName(), command.password(), command.displayName(),
-              command.avatarUrl());
+      RegisterRequest identityRegisterRequest = new RegisterRequest(command.accountName(), command.password(),
+          command.displayName(),
+          command.avatarUrl());
 
       UserDto registeredUser = identityUserService.register(identityRegisterRequest);
+      authorizationAPIService.assignDefaultRoleToUser(registeredUser.id());
 
       return new RegisterCommandResult(registeredUser.id(), registeredUser.accountName(),
-              registeredUser.displayName(), registeredUser.avatarUrl());
+          registeredUser.displayName(), registeredUser.avatarUrl());
     } catch (AbstractPlatformException e) {
       throw e;
     } catch (Exception e) {
@@ -146,39 +106,38 @@ class AuthenticationServiceImpl implements AuthenticationService {
   @Transactional
   public RefreshTokenCommandResult refreshToken(RefreshTokenCommand command) {
     RefreshTokenClaims claims = refreshTokenSpec.validate(command.refreshToken());
-    DeterministicHashStrategy hashStrategy =
-        deterministicHashStrategyFactory.getStrategy(DeterministicHashAlgorithm.SHA_256);
+    DeterministicHashStrategy hashStrategy = deterministicHashStrategyFactory.getStrategy(DeterministicHashAlgorithm.SHA_256);
 
     String tokenHash = hashStrategy.hash(command.refreshToken());
     RefreshToken storedToken = refreshTokenQueryRepository
         .findByTokenHash(tokenHash)
         .orElseThrow(() -> new UnauthenticatedException("Invalid refresh token"));
 
-    if (storedToken.isExpired()) throw new UnauthenticatedException("Refresh token is expired");
+    if (storedToken.isExpired())
+      throw new UnauthenticatedException("Refresh token is expired");
+
     if (storedToken.isRevoked()) {
       Instant revokedAt = storedToken.getRevokedAt();
-      boolean withinGraceWindow =
-          revokedAt != null && Instant.now().isBefore(revokedAt.plusSeconds(authProperties.getRefreshGraceWindowSeconds()));
+      boolean withinGraceWindow = revokedAt != null
+          && Instant.now().isBefore(revokedAt.plusSeconds(authProperties.getRefreshGraceWindowSeconds()));
 
       if (!withinGraceWindow) {
-        List<RefreshToken> activeTokens =
-            refreshTokenQueryRepository.findValidRefreshTokensByUserId(claims.userId());
+        List<RefreshToken> activeTokens = refreshTokenQueryRepository.findValidRefreshTokensByUserId(claims.userId());
         activeTokens.forEach(refreshToken -> refreshToken.revoke());
         refreshTokenWriteRepository.saveAll(activeTokens);
 
-        throw new UnauthenticatedException(
-            "Refresh token has been revoked previously. Potential breach detected.");
+        throw new UnauthenticatedException("Refresh token has been revoked previously. Potential breach detected.");
       }
 
-      throw new UnauthenticatedException(
-          "Refresh token has already been used within grace window.");
+      throw new UnauthenticatedException("Refresh token has already been used within grace window.");
     }
 
     UserDto user = identityUserService
         .getUserById(new FindByIdQuery(claims.userId()))
         .orElseThrow(() -> new UnauthenticatedException("User not found"));
 
-    if (!user.active()) throw new UnauthenticatedException("User account is inactive");
+    if (!user.active())
+      throw new UnauthenticatedException("User account is inactive");
 
     List<RefreshToken> tokensToSave = new ArrayList<>();
     storedToken.revoke();

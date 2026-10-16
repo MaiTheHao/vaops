@@ -11,6 +11,7 @@ public interface UserService {
   Page<User> searchUsers(UserSearchCriteria criteria);
   Optional<User> findUserById(FindByIdCommand command);
   Optional<User> findUserByAccountName(FindByAccountNameCommand command);
+  User verifyCredentials(FindByAccountNameCommand command, String rawPassword);
   void checkAvailableUser(CheckAvailableUserCommand command);
   void softDelete(SoftDeleteUserCommand command);
   void softDeleteUser(UUID userId, UUID deletedBy);

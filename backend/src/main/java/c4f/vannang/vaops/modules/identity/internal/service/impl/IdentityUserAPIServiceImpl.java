@@ -5,7 +5,6 @@ import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import c4f.vannang.vaops.modules.authorization.api.service.AuthorizationAPIService;
 import c4f.vannang.vaops.modules.identity.api.dto.CheckAvailableUserQuery;
 import c4f.vannang.vaops.modules.identity.api.dto.FindByIdQuery;
 import c4f.vannang.vaops.modules.identity.api.dto.FindForAuthQuery;
@@ -35,13 +34,18 @@ class IdentityUserAPIServiceImpl implements IdentityUserAPIService {
   private final UserService userService;
   private final UserDtoMapper userDtoMapper;
   private final IdentityMapper identityMapper;
-  private final AuthorizationAPIService authorizationApiService;
 
   @Override
   public Optional<UserAuthDto> getUserForAuth(FindForAuthQuery query) {
     FindByAccountNameCommand internalQuery = identityMapper.toInternal(query);
     return userService.findUserByAccountName(internalQuery)
         .map(userDtoMapper::toAuthDto);
+  }
+
+  @Override
+  public UserDto verifyCredentials(String accountName, String rawPassword) {
+    User user = userService.verifyCredentials(new FindByAccountNameCommand(accountName), rawPassword);
+    return userDtoMapper.toDto(user);
   }
 
   @Override
@@ -67,7 +71,6 @@ class IdentityUserAPIServiceImpl implements IdentityUserAPIService {
   public UserDto register(RegisterRequest registerDto) {
     RegisterCommand internalCommand = identityMapper.toInternal(registerDto);
     User user = userService.register(internalCommand);
-    authorizationApiService.assignDefaultRoleToUser(user.getId());
     return userDtoMapper.toDto(user);
   }
 

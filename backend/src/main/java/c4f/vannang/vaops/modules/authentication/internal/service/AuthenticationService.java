@@ -11,7 +11,10 @@ import c4f.vannang.vaops.modules.authentication.internal.dto.RegisterCommandResu
 
 public interface AuthenticationService {
   LoginCommandResult login(LoginCommand command);
+
   RegisterCommandResult register(RegisterCommand command);
+
   RefreshTokenCommandResult refreshToken(RefreshTokenCommand command);
+
   LogoutCommandResult logout(LogoutCommand command);
 }

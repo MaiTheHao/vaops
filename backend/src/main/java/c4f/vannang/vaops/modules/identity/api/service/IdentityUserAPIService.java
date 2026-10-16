@@ -15,6 +15,8 @@ public interface IdentityUserAPIService {
 
   Optional<UserAuthDto> getUserForAuth(FindForAuthQuery query);
 
+  UserDto verifyCredentials(String accountName, String rawPassword);
+
   void checkAvailableUser(CheckAvailableUserQuery query);
 
   void recordSuccessfulLogin(RecordSuccessfulLoginRequest command);

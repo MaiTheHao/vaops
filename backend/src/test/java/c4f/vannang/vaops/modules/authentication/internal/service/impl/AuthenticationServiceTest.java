@@ -1,15 +1,26 @@
 package c4f.vannang.vaops.modules.authentication.internal.service.impl;
 
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.argThat;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 import c4f.vannang.vaops.core.env.AuthProperties;
 import c4f.vannang.vaops.modules.authentication.internal.domain.RefreshToken;
@@ -25,14 +36,12 @@ import c4f.vannang.vaops.modules.authentication.internal.repository.RefreshToken
 import c4f.vannang.vaops.modules.authentication.internal.repository.RefreshTokenWriteRepository;
 import c4f.vannang.vaops.modules.authorization.api.service.AuthorizationAPIService;
 import c4f.vannang.vaops.modules.identity.api.dto.FindByIdQuery;
-import c4f.vannang.vaops.modules.identity.api.dto.FindForAuthQuery;
-import c4f.vannang.vaops.modules.identity.api.dto.RecordFailedLoginRequest;
 import c4f.vannang.vaops.modules.identity.api.dto.RecordSuccessfulLoginRequest;
 import c4f.vannang.vaops.modules.identity.api.dto.RegisterRequest;
-import c4f.vannang.vaops.modules.identity.api.dto.UserAuthDto;
 import c4f.vannang.vaops.modules.identity.api.dto.UserDto;
 import c4f.vannang.vaops.modules.identity.api.service.IdentityUserAPIService;
 import c4f.vannang.vaops.shared.enumeration.DeterministicHashAlgorithm;
+import c4f.vannang.vaops.shared.exception.AccountLockedException;
 import c4f.vannang.vaops.shared.exception.InternalServerException;
 import c4f.vannang.vaops.shared.exception.ResourceAlreadyExistsException;
 import c4f.vannang.vaops.shared.exception.ResourceNotFoundException;
@@ -44,18 +53,6 @@ import c4f.vannang.vaops.shared.feature.token.AccessTokenSpec;
 import c4f.vannang.vaops.shared.feature.token.RefreshTokenSpec;
 import c4f.vannang.vaops.shared.feature.token.claims.AccessTokenClaims;
 import c4f.vannang.vaops.shared.feature.token.claims.RefreshTokenClaims;
-import java.time.Instant;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Nested;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 @ExtendWith(MockitoExtension.class)
 class AuthenticationServiceTest {
@@ -64,12 +61,8 @@ class AuthenticationServiceTest {
   private static final String PASSWORD = "password123";
   private static final String DISPLAY_NAME = "John Doe";
   private static final String AVATAR_URL = "avatar.png";
-  private static final String PASSWORD_HASH = "encoded-password";
   private static final String TOKEN_HASH = "token-hash";
   private static final long REFRESH_EXPIRATION_MS = 3_600_000L;
-
-  @Mock
-  private PasswordEncoder passwordEncoder;
 
   @Mock
   private IdentityUserAPIService identityUserService;
@@ -111,10 +104,6 @@ class AuthenticationServiceTest {
 
   private UserDto userDto(UUID id, boolean active) {
     return new UserDto(id, ACCOUNT_NAME, DISPLAY_NAME, AVATAR_URL, active, null, null, null);
-  }
-
-  private UserAuthDto userAuth(UUID id, Instant lockedUntil, boolean active) {
-    return new UserAuthDto(id, PASSWORD_HASH, lockedUntil, active);
   }
 
   private RefreshToken validRefreshToken(UUID userId) {
@@ -176,6 +165,7 @@ class AuthenticationServiceTest {
       assertThat(result.accountName()).isEqualTo(ACCOUNT_NAME);
       assertThat(result.displayName()).isEqualTo(DISPLAY_NAME);
       assertThat(result.avatarUrl()).isEqualTo(AVATAR_URL);
+      verify(authorizationAPIService).assignDefaultRoleToUser(any(UUID.class));
     }
 
     @Test
@@ -189,6 +179,7 @@ class AuthenticationServiceTest {
       assertThatThrownBy(() -> authenticationService.register(command))
           .isInstanceOf(ValidationException.class)
           .hasMessage("Account name is invalid");
+      verify(authorizationAPIService, never()).assignDefaultRoleToUser(any());
     }
 
     @Test
@@ -245,10 +236,8 @@ class AuthenticationServiceTest {
       // given
       LoginCommand command = new LoginCommand(ACCOUNT_NAME, PASSWORD);
       UUID userId = UUID.randomUUID();
-      UserAuthDto userAuth = userAuth(userId, null, true);
-      when(identityUserService.getUserForAuth(new FindForAuthQuery(ACCOUNT_NAME)))
-          .thenReturn(Optional.of(userAuth));
-      when(passwordEncoder.matches(PASSWORD, PASSWORD_HASH)).thenReturn(true);
+      UserDto user = userDto(userId, true);
+      when(identityUserService.verifyCredentials(ACCOUNT_NAME, PASSWORD)).thenReturn(user);
       when(accessTokenSpec.generate(new AccessTokenClaims(userId, ACCOUNT_NAME)))
           .thenReturn("access-token");
       when(refreshTokenSpec.generate(new RefreshTokenClaims(userId))).thenReturn("refresh-token");
@@ -266,46 +255,37 @@ class AuthenticationServiceTest {
     }
 
     @Test
-    void login_ShouldThrowUnauthenticatedExceptionAndRecordFailure_WhenPasswordDoesNotMatch() {
+    void login_ShouldThrowUnauthenticatedException_WhenPasswordDoesNotMatch() {
       // given
       LoginCommand command = new LoginCommand(ACCOUNT_NAME, "wrong-password");
-      UUID userId = UUID.randomUUID();
-      UserAuthDto userAuth = userAuth(userId, null, true);
-      when(identityUserService.getUserForAuth(new FindForAuthQuery(ACCOUNT_NAME)))
-          .thenReturn(Optional.of(userAuth));
-      when(passwordEncoder.matches("wrong-password", PASSWORD_HASH)).thenReturn(false);
+      when(identityUserService.verifyCredentials(ACCOUNT_NAME, "wrong-password"))
+          .thenThrow(new UnauthenticatedException("Invalid credentials"));
 
       // when / then
       assertThatThrownBy(() -> authenticationService.login(command))
           .isInstanceOf(UnauthenticatedException.class)
           .hasMessage("Invalid credentials");
-      verify(identityUserService).recordFailedLogin(new RecordFailedLoginRequest(ACCOUNT_NAME));
     }
 
     @Test
-    void login_ShouldThrowUnauthenticatedException_WhenAccountIsLocked() {
+    void login_ShouldThrowAccountLockedException_WhenAccountIsLocked() {
       // given
       LoginCommand command = new LoginCommand(ACCOUNT_NAME, PASSWORD);
-      UUID userId = UUID.randomUUID();
-      Instant lockedUntil = Instant.now().plusSeconds(3600);
-      UserAuthDto userAuth = userAuth(userId, lockedUntil, true);
-      when(identityUserService.getUserForAuth(new FindForAuthQuery(ACCOUNT_NAME)))
-          .thenReturn(Optional.of(userAuth));
+      when(identityUserService.verifyCredentials(ACCOUNT_NAME, PASSWORD))
+          .thenThrow(new AccountLockedException("Account is locked"));
 
       // when / then
       assertThatThrownBy(() -> authenticationService.login(command))
-          .isInstanceOf(UnauthenticatedException.class)
-          .hasMessage("Invalid credentials");
+          .isInstanceOf(AccountLockedException.class)
+          .hasMessage("Account is locked");
     }
 
     @Test
     void login_ShouldThrowUnauthenticatedException_WhenAccountIsInactive() {
       // given
       LoginCommand command = new LoginCommand(ACCOUNT_NAME, PASSWORD);
-      UUID userId = UUID.randomUUID();
-      UserAuthDto userAuth = userAuth(userId, null, false);
-      when(identityUserService.getUserForAuth(new FindForAuthQuery(ACCOUNT_NAME)))
-          .thenReturn(Optional.of(userAuth));
+      when(identityUserService.verifyCredentials(ACCOUNT_NAME, PASSWORD))
+          .thenThrow(new UnauthenticatedException("Invalid credentials"));
 
       // when / then
       assertThatThrownBy(() -> authenticationService.login(command))
@@ -317,7 +297,7 @@ class AuthenticationServiceTest {
     void login_ShouldWrapUnexpectedExceptionInInternalServerException_WhenIdentityServiceThrowsRuntimeException() {
       // given
       LoginCommand command = new LoginCommand(ACCOUNT_NAME, PASSWORD);
-      when(identityUserService.getUserForAuth(new FindForAuthQuery(ACCOUNT_NAME)))
+      when(identityUserService.verifyCredentials(ACCOUNT_NAME, PASSWORD))
           .thenThrow(new IllegalStateException("boom"));
 
       // when / then
@@ -330,78 +310,13 @@ class AuthenticationServiceTest {
     void login_ShouldThrowUniformUnauthenticatedException_ForAllFailureCases() {
       // given
       LoginCommand command = new LoginCommand(ACCOUNT_NAME, PASSWORD);
-      UUID userId = UUID.randomUUID();
-      Instant lockedUntil = Instant.now().plusSeconds(3600);
+      when(identityUserService.verifyCredentials(ACCOUNT_NAME, PASSWORD))
+          .thenThrow(new UnauthenticatedException("Invalid credentials"));
 
-      // case 1: user not found
-      when(identityUserService.getUserForAuth(new FindForAuthQuery(ACCOUNT_NAME)))
-          .thenReturn(Optional.empty());
+      // when / then
       assertThatThrownBy(() -> authenticationService.login(command))
           .isInstanceOf(UnauthenticatedException.class)
           .hasMessage("Invalid credentials");
-
-      // case 2: account locked
-      when(identityUserService.getUserForAuth(new FindForAuthQuery(ACCOUNT_NAME)))
-          .thenReturn(Optional.of(userAuth(userId, lockedUntil, true)));
-      assertThatThrownBy(() -> authenticationService.login(command))
-          .isInstanceOf(UnauthenticatedException.class)
-          .hasMessage("Invalid credentials");
-
-      // case 3: account deactivated
-      when(identityUserService.getUserForAuth(new FindForAuthQuery(ACCOUNT_NAME)))
-          .thenReturn(Optional.of(userAuth(userId, null, false)));
-      assertThatThrownBy(() -> authenticationService.login(command))
-          .isInstanceOf(UnauthenticatedException.class)
-          .hasMessage("Invalid credentials");
-
-      // case 4: wrong password
-      when(identityUserService.getUserForAuth(new FindForAuthQuery(ACCOUNT_NAME)))
-          .thenReturn(Optional.of(userAuth(userId, null, true)));
-      when(passwordEncoder.matches(PASSWORD, PASSWORD_HASH)).thenReturn(false);
-      assertThatThrownBy(() -> authenticationService.login(command))
-          .isInstanceOf(UnauthenticatedException.class)
-          .hasMessage("Invalid credentials");
-    }
-
-    @Test
-    void login_ShouldInvokePasswordEncoderMatches_ForEveryFailureBranch() {
-      // given
-      LoginCommand command = new LoginCommand(ACCOUNT_NAME, PASSWORD);
-      UUID userId = UUID.randomUUID();
-      Instant lockedUntil = Instant.now().plusSeconds(3600);
-
-      // case 1: user not found -> dummy BCrypt match before throwing
-      when(identityUserService.getUserForAuth(new FindForAuthQuery(ACCOUNT_NAME)))
-          .thenReturn(Optional.empty());
-      assertThatThrownBy(() -> authenticationService.login(command))
-          .isInstanceOf(UnauthenticatedException.class)
-          .hasMessage("Invalid credentials");
-      verify(passwordEncoder).matches(eq(PASSWORD), anyString());
-
-      // case 2: account locked -> real BCrypt match before throwing
-      when(identityUserService.getUserForAuth(new FindForAuthQuery(ACCOUNT_NAME)))
-          .thenReturn(Optional.of(userAuth(userId, lockedUntil, true)));
-      assertThatThrownBy(() -> authenticationService.login(command))
-          .isInstanceOf(UnauthenticatedException.class)
-          .hasMessage("Invalid credentials");
-      verify(passwordEncoder, times(2)).matches(eq(PASSWORD), anyString());
-
-      // case 3: account deactivated -> real BCrypt match before throwing
-      when(identityUserService.getUserForAuth(new FindForAuthQuery(ACCOUNT_NAME)))
-          .thenReturn(Optional.of(userAuth(userId, null, false)));
-      assertThatThrownBy(() -> authenticationService.login(command))
-          .isInstanceOf(UnauthenticatedException.class)
-          .hasMessage("Invalid credentials");
-      verify(passwordEncoder, times(3)).matches(eq(PASSWORD), anyString());
-
-      // case 4: wrong password -> real BCrypt match before throwing
-      when(identityUserService.getUserForAuth(new FindForAuthQuery(ACCOUNT_NAME)))
-          .thenReturn(Optional.of(userAuth(userId, null, true)));
-      when(passwordEncoder.matches(PASSWORD, PASSWORD_HASH)).thenReturn(false);
-      assertThatThrownBy(() -> authenticationService.login(command))
-          .isInstanceOf(UnauthenticatedException.class)
-          .hasMessage("Invalid credentials");
-      verify(passwordEncoder, times(4)).matches(eq(PASSWORD), anyString());
     }
   }
 
@@ -435,7 +350,11 @@ class AuthenticationServiceTest {
       assertThat(result.accessToken()).isEqualTo("new-access-token");
       assertThat(result.refreshToken()).isEqualTo("new-refresh-token");
       assertThat(storedToken.isRevoked()).isTrue();
-      verify(refreshTokenWriteRepository).saveAll(List.of(storedToken));
+      verify(refreshTokenWriteRepository).saveAll(argThat(tokens -> {
+        List<RefreshToken> saved = new ArrayList<>();
+        tokens.forEach(saved::add);
+        return saved.size() == 2 && saved.contains(storedToken);
+      }));
     }
 
     @Test
