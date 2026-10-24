@@ -1,13 +1,24 @@
-# MyAngular21App
+# VAOPS Frontend
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.2.13.
+Angular 22 standalone application (Angular CLI 22.1.7, Angular core 22.1.5) with signals, Tailwind CSS 4 and @ngx-translate 18.
+
+## Prerequisites
+
+- Node.js `^24.15.0`
+- pnpm `11.1.3` (enforced via `packageManager` in `package.json`)
+
+Install dependencies:
+
+```bash
+pnpm install --frozen-lockfile
+```
 
 ## Development server
 
 To start a local development server, run:
 
 ```bash
-ng serve
+pnpm start
 ```
 
 Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
@@ -17,13 +28,13 @@ Once the server is running, open your browser and navigate to `http://localhost:
 Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
 
 ```bash
-ng generate component component-name
+pnpm exec ng generate component component-name
 ```
 
 For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
 
 ```bash
-ng generate --help
+pnpm exec ng generate --help
 ```
 
 ## Building
@@ -31,28 +42,28 @@ ng generate --help
 To build the project run:
 
 ```bash
-ng build
+pnpm run build
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+This will compile the project and store the build artifacts in the `dist/frontend/` directory. By default, the production build optimizes the application for performance and speed.
 
 ## Running unit tests
 
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
+Unit tests run with the [Vitest](https://vitest.dev/) test runner:
 
 ```bash
-ng test
+pnpm test
 ```
 
-## Running end-to-end tests
+Currently the project has no `*.spec.ts` / `*.test.ts` files yet; `pnpm test` will report "No tests found" until the first spec is added.
 
-For end-to-end (e2e) testing, run:
+## Docker
+
+A production image is built with `frontend/Dockerfile` (multi-stage: pnpm build → nginx-unprivileged serving `nginx.conf` on port 4200):
 
 ```bash
-ng e2e
+docker build -t frontend:angular22 .
 ```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
 
 ## Additional Resources
 
