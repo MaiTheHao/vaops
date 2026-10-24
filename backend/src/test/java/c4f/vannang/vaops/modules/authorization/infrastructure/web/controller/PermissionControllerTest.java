@@ -9,7 +9,7 @@ import c4f.vannang.vaops.modules.authorization.internal.domain.valueobject.Permi
 import c4f.vannang.vaops.modules.authorization.internal.domain.valueobject.PermissionResource;
 import c4f.vannang.vaops.modules.authorization.internal.dto.CreatePermissionCommand;
 import c4f.vannang.vaops.modules.authorization.internal.service.PermissionService;
-import c4f.vannang.vaops.modules.identity.api.service.IdentityUserAPIService;
+import c4f.vannang.vaops.modules.identity.port.service.IdentityUserAPIService;
 import c4f.vannang.vaops.shared.feature.token.AccessTokenSpec;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Instant;

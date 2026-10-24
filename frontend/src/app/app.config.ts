@@ -38,11 +38,11 @@ export const appConfig: ApplicationConfig = {
       inject(DialogErrorListener);
       inject(RedirectErrorListener);
       inject(SilentErrorListener);
+      const eventBusService = inject(EventBusService);
 
       const configService = inject(AppConfigService);
       await configService.loadConfig();
 
-      const eventBusService = inject(EventBusService);
       eventBusService.publish(AppEventKey.APP_INIT);
     }),
   ],

@@ -12,7 +12,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import c4f.vannang.vaops.modules.identity.api.service.IdentityUserAPIService;
 import c4f.vannang.vaops.modules.identity.infrastructure.web.dto.UserWebResponseDto;
 import c4f.vannang.vaops.modules.identity.infrastructure.web.mapper.IdentityWebMapper;
 import c4f.vannang.vaops.modules.identity.internal.domain.User;
@@ -20,6 +19,7 @@ import c4f.vannang.vaops.modules.identity.internal.domain.valueobject.AccountNam
 import c4f.vannang.vaops.modules.identity.internal.domain.valueobject.PasswordHash;
 import c4f.vannang.vaops.modules.identity.internal.dto.ToggleUserStatusCommand;
 import c4f.vannang.vaops.modules.identity.internal.service.UserService;
+import c4f.vannang.vaops.modules.identity.port.service.IdentityUserAPIService;
 import c4f.vannang.vaops.shared.dto.PageResponse;
 import c4f.vannang.vaops.shared.feature.token.AccessTokenSpec;
 import java.util.List;

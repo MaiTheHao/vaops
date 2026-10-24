@@ -4,7 +4,6 @@ import {
   Injectable,
   OnDestroy,
   signal,
-  ChangeDetectionStrategy,
 } from '@angular/core';
 import { Overlay, OverlayRef } from '@angular/cdk/overlay';
 import { ComponentPortal } from '@angular/cdk/portal';
@@ -32,7 +31,6 @@ const DEFAULT_DURATION_MS = 4500;
   standalone: true,
   selector: 'app-toast-container',
   imports: [LucideCircleAlert, LucideInfo, LucideTriangleAlert, LucideX],
-  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="flex flex-col items-end gap-3" role="status" aria-live="polite">
       @for (toast of toastService.toasts(); track toast.id) {

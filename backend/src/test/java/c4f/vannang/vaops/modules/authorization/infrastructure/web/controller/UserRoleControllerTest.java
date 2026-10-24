@@ -6,7 +6,7 @@ import c4f.vannang.vaops.modules.authorization.infrastructure.web.mapper.Authori
 import c4f.vannang.vaops.modules.authorization.internal.dto.AssignRolesToUserCommand;
 import c4f.vannang.vaops.modules.authorization.internal.dto.RevokeRoleFromUserCommand;
 import c4f.vannang.vaops.modules.authorization.internal.service.UserRoleService;
-import c4f.vannang.vaops.modules.identity.api.service.IdentityUserAPIService;
+import c4f.vannang.vaops.modules.identity.port.service.IdentityUserAPIService;
 import c4f.vannang.vaops.shared.feature.token.AccessTokenSpec;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.Set;

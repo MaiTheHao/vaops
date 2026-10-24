@@ -1,16 +1,5 @@
 package c4f.vannang.vaops.modules.identity.internal.mapper;
 
-import c4f.vannang.vaops.modules.identity.api.dto.ChangePasswordRequest;
-import c4f.vannang.vaops.modules.identity.api.dto.CheckAvailableUserQuery;
-import c4f.vannang.vaops.modules.identity.api.dto.FindByAccountNameQuery;
-import c4f.vannang.vaops.modules.identity.api.dto.FindByIdQuery;
-import c4f.vannang.vaops.modules.identity.api.dto.FindForAuthQuery;
-import c4f.vannang.vaops.modules.identity.api.dto.RecordFailedLoginRequest;
-import c4f.vannang.vaops.modules.identity.api.dto.RecordSuccessfulLoginRequest;
-import c4f.vannang.vaops.modules.identity.api.dto.RegisterRequest;
-import c4f.vannang.vaops.modules.identity.api.dto.SoftDeleteUserRequest;
-import c4f.vannang.vaops.modules.identity.api.dto.ToggleUserStatusRequest;
-import c4f.vannang.vaops.modules.identity.api.dto.UpdateProfileRequest;
 import c4f.vannang.vaops.modules.identity.internal.dto.ChangePasswordCommand;
 import c4f.vannang.vaops.modules.identity.internal.dto.CheckAvailableUserCommand;
 import c4f.vannang.vaops.modules.identity.internal.dto.FindByAccountNameCommand;
@@ -21,6 +10,18 @@ import c4f.vannang.vaops.modules.identity.internal.dto.RegisterCommand;
 import c4f.vannang.vaops.modules.identity.internal.dto.SoftDeleteUserCommand;
 import c4f.vannang.vaops.modules.identity.internal.dto.ToggleUserStatusCommand;
 import c4f.vannang.vaops.modules.identity.internal.dto.UpdateProfileCommand;
+import c4f.vannang.vaops.modules.identity.port.dto.ChangePasswordRequest;
+import c4f.vannang.vaops.modules.identity.port.dto.CheckAvailableUserQuery;
+import c4f.vannang.vaops.modules.identity.port.dto.FindByAccountNameQuery;
+import c4f.vannang.vaops.modules.identity.port.dto.FindByIdQuery;
+import c4f.vannang.vaops.modules.identity.port.dto.FindForAuthQuery;
+import c4f.vannang.vaops.modules.identity.port.dto.RecordFailedLoginRequest;
+import c4f.vannang.vaops.modules.identity.port.dto.RecordSuccessfulLoginRequest;
+import c4f.vannang.vaops.modules.identity.port.dto.RegisterRequest;
+import c4f.vannang.vaops.modules.identity.port.dto.SoftDeleteUserRequest;
+import c4f.vannang.vaops.modules.identity.port.dto.ToggleUserStatusRequest;
+import c4f.vannang.vaops.modules.identity.port.dto.UpdateProfileRequest;
+
 import org.mapstruct.Mapper;
 
 @Mapper(componentModel = "spring")

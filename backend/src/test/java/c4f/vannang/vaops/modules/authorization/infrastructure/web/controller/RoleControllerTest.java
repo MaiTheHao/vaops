@@ -9,7 +9,7 @@ import c4f.vannang.vaops.modules.authorization.internal.domain.valueobject.RoleC
 import c4f.vannang.vaops.modules.authorization.internal.dto.AssignPermissionsToRoleCommand;
 import c4f.vannang.vaops.modules.authorization.internal.dto.CreateRoleCommand;
 import c4f.vannang.vaops.modules.authorization.internal.service.RoleService;
-import c4f.vannang.vaops.modules.identity.api.service.IdentityUserAPIService;
+import c4f.vannang.vaops.modules.identity.port.service.IdentityUserAPIService;
 import c4f.vannang.vaops.shared.feature.token.AccessTokenSpec;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Instant;

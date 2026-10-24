@@ -1,14 +1,14 @@
 package c4f.vannang.vaops.modules.identity.infrastructure.web.controller;
 
-import c4f.vannang.vaops.modules.identity.api.dto.ChangePasswordRequest;
-import c4f.vannang.vaops.modules.identity.api.dto.FindByIdQuery;
-import c4f.vannang.vaops.modules.identity.api.dto.UpdateProfileRequest;
-import c4f.vannang.vaops.modules.identity.api.dto.UserDto;
-import c4f.vannang.vaops.modules.identity.api.service.IdentityProfileAPIService;
 import c4f.vannang.vaops.modules.identity.infrastructure.web.dto.ChangePasswordWebRequest;
 import c4f.vannang.vaops.modules.identity.infrastructure.web.dto.ProfileWebResponse;
 import c4f.vannang.vaops.modules.identity.infrastructure.web.dto.PutUpdateProfileWebRequest;
 import c4f.vannang.vaops.modules.identity.internal.service.UserService;
+import c4f.vannang.vaops.modules.identity.port.dto.ChangePasswordRequest;
+import c4f.vannang.vaops.modules.identity.port.dto.FindByIdQuery;
+import c4f.vannang.vaops.modules.identity.port.dto.UpdateProfileRequest;
+import c4f.vannang.vaops.modules.identity.port.dto.UserDto;
+import c4f.vannang.vaops.modules.identity.port.service.IdentityProfileAPIService;
 import c4f.vannang.vaops.shared.feature.security.AuthenticatedPrincipal;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;

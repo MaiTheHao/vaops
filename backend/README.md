@@ -2,7 +2,7 @@
 Dự án backend cho hệ thống Vaops.
 
 ## Yêu cầu
-- Java 21+
+- Java 25+
 - PostgreSQL
 
 ## Cách chạy local

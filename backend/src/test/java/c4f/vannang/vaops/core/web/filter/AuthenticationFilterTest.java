@@ -17,7 +17,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
 import c4f.vannang.vaops.core.constant.AuthConstant;
-import c4f.vannang.vaops.modules.identity.api.service.IdentityUserAPIService;
+import c4f.vannang.vaops.modules.identity.port.service.IdentityUserAPIService;
 import c4f.vannang.vaops.shared.feature.security.AuthenticatedPrincipal;
 import c4f.vannang.vaops.shared.feature.security.UserAuthenticationToken;
 import c4f.vannang.vaops.shared.feature.token.AccessTokenSpec;

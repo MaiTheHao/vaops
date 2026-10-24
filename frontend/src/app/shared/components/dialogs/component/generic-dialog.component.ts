@@ -1,4 +1,4 @@
-import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { DialogRef, DIALOG_DATA } from '@angular/cdk/dialog';
 import { LucideCircleAlert, LucideCircleHelp, LucideInfo, LucideX } from '@lucide/angular';
 
@@ -15,7 +15,6 @@ export interface DialogDataPayload {
   standalone: true,
   selector: 'app-generic-dialog',
   imports: [LucideCircleAlert, LucideCircleHelp, LucideInfo, LucideX],
-  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div
       class="bg-surface-container-lowest border border-outline-variant p-6 shadow-sm max-w-[27.5rem] w-full font-body-md text-on-background"

@@ -10,7 +10,7 @@ This directory contains the GitHub Actions CI/CD pipeline definitions for the **
 * **Trigger**: 
   * `push` or `pull_request` affecting `.github/workflows/backend-cicd.yml` or `backend/**` on the `master` branch.
 * **Pipeline Stages**:
-  * **`test-and-build`**: Sets up Java 21 (Temurin SDK with Maven caching), executes unit & integration tests (`./mvnw test`), builds the production JAR package (`./mvnw clean package -DskipTests`), and uploads the output artifact.
+  * **`test-and-build`**: Sets up Java 25 (Temurin SDK with Maven caching), executes unit & integration tests (`./mvnw test`), builds the production JAR package (`./mvnw clean package -DskipTests`), and uploads the output artifact.
   * **`docker-build-push`** *(master branch push only)*: Downloads the generated JAR artifact, builds a Docker image using Docker Buildx, tags it with `${github.sha}` and `latest`, and pushes it to Docker Hub.
   * **`deploy`** *(master branch push only)*: Establishes a secure connection via Tailscale OAuth, SSHs into the target VPS, updates `BACKEND_TAG`, pulls the latest Docker image, and triggers `docker compose` to perform a zero-downtime update for the backend container.
 
