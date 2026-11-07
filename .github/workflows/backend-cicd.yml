@@ -2,7 +2,16 @@ name: VAOPS Spring Boot Backend CI/CD
 
 on:
   workflow_dispatch:
-
+  push:
+    branches: ['master']
+    paths:
+      - '.github/workflows/backend-cicd.yml'
+      - 'backend/**'
+  pull_request:
+    branches: ['master']
+    paths:
+      - '.github/workflows/backend-cicd.yml'
+      - 'backend/**'
 jobs:
   test-and-build:
     runs-on: ubuntu-latest
