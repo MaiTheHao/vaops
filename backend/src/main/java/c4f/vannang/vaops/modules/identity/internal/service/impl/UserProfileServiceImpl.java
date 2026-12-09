@@ -12,6 +12,7 @@ import c4f.vannang.vaops.modules.identity.internal.repository.UserWriteRepositor
 import c4f.vannang.vaops.modules.identity.internal.service.UserProfileService;
 import c4f.vannang.vaops.shared.exception.BusinessRuleViolationException;
 import c4f.vannang.vaops.shared.exception.ResourceNotFoundException;
+import c4f.vannang.vaops.shared.feature.token.RefreshTokenRevocationPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -25,6 +26,7 @@ class UserProfileServiceImpl implements UserProfileService {
   private final UserQueryRepository userQueryRepository;
   private final UserWriteRepository userWriteRepository;
   private final PasswordEncoder passwordEncoder;
+  private final RefreshTokenRevocationPort refreshTokenRevocationPort;
 
   @Override
   @Transactional(readOnly = true)
@@ -58,5 +60,6 @@ class UserProfileServiceImpl implements UserProfileService {
 
     user.changePassword(new PasswordHash(passwordEncoder.encode(command.newPassword())));
     userWriteRepository.save(user);
+    refreshTokenRevocationPort.revokeAllForUser(command.userId());
   }
 }

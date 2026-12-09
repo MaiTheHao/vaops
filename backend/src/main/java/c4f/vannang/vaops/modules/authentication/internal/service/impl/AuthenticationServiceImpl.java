@@ -28,6 +28,7 @@ import c4f.vannang.vaops.shared.exception.InternalServerException;
 import c4f.vannang.vaops.shared.exception.UnauthenticatedException;
 import c4f.vannang.vaops.shared.feature.crypto.DeterministicHashStrategy;
 import c4f.vannang.vaops.shared.feature.crypto.DeterministicHashStrategyFactory;
+import c4f.vannang.vaops.shared.feature.token.AccessTokenDenylist;
 import c4f.vannang.vaops.shared.feature.token.AccessTokenSpec;
 import c4f.vannang.vaops.shared.feature.token.RefreshTokenSpec;
 import c4f.vannang.vaops.shared.feature.token.claims.AccessTokenClaims;
@@ -49,6 +50,7 @@ class AuthenticationServiceImpl implements AuthenticationService {
 
   private final IdentityUserAPIService identityUserService;
   private final AccessTokenSpec accessTokenSpec;
+  private final AccessTokenDenylist denylist;
   private final RefreshTokenSpec refreshTokenSpec;
   private final AuthProperties authProperties;
   private final RefreshTokenQueryRepository refreshTokenQueryRepository;
@@ -160,19 +162,37 @@ class AuthenticationServiceImpl implements AuthenticationService {
   @Override
   @Transactional
   public LogoutCommandResult logout(LogoutCommand command) {
-    String tokenHash = deterministicHashStrategyFactory
-        .getStrategy(DeterministicHashAlgorithm.SHA_256)
-        .hash(command.refreshToken());
-
-    Optional<RefreshToken> storedToken = refreshTokenQueryRepository.findByTokenHash(tokenHash);
-
-    if (storedToken.isPresent()) {
-      storedToken.get().revoke();
-      refreshTokenWriteRepository.save(storedToken.get());
-      return new LogoutCommandResult(true);
+    boolean accessRevoked = false;
+    String accessToken = command.accessToken();
+    if (accessToken != null && !accessToken.isBlank()) {
+      try {
+        AccessTokenClaims claims = accessTokenSpec.validate(accessToken);
+        if (claims.jti() != null && !claims.jti().isBlank()) {
+          denylist.revoke(claims.jti(), claims.userId(), claims.expiresAt());
+        }
+        accessRevoked = true;
+      } catch (AbstractPlatformException ignored) {
+        log.debug("Ignoring access token revocation failure during logout");
+      }
     }
 
-    return new LogoutCommandResult(false);
+    boolean refreshRevoked = false;
+    String refreshToken = command.refreshToken();
+    if (refreshToken != null && !refreshToken.isBlank()) {
+      String tokenHash = deterministicHashStrategyFactory
+          .getStrategy(DeterministicHashAlgorithm.SHA_256)
+          .hash(refreshToken);
+
+      Optional<RefreshToken> storedToken = refreshTokenQueryRepository.findByTokenHash(tokenHash);
+
+      if (storedToken.isPresent()) {
+        storedToken.get().revoke();
+        refreshTokenWriteRepository.save(storedToken.get());
+        refreshRevoked = true;
+      }
+    }
+
+    return new LogoutCommandResult(accessRevoked || refreshRevoked);
   }
 
   private AccessTokenClaims buildAccessTokenClaims(UUID userId, String accountName) {

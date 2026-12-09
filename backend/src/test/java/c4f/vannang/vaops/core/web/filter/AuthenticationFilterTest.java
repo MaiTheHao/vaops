@@ -1,15 +1,19 @@
 package c4f.vannang.vaops.core.web.filter;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -20,6 +24,7 @@ import c4f.vannang.vaops.core.constant.AuthConstant;
 import c4f.vannang.vaops.modules.identity.port.service.IdentityUserAPIService;
 import c4f.vannang.vaops.shared.feature.security.AuthenticatedPrincipal;
 import c4f.vannang.vaops.shared.feature.security.UserAuthenticationToken;
+import c4f.vannang.vaops.shared.feature.token.AccessTokenDenylist;
 import c4f.vannang.vaops.shared.feature.token.AccessTokenSpec;
 import c4f.vannang.vaops.shared.feature.token.claims.AccessTokenClaims;
 import jakarta.servlet.FilterChain;
@@ -32,6 +37,7 @@ class AuthenticationFilterTest {
 
   @Mock private HandlerExceptionResolver handlerExceptionResolver;
   @Mock private AccessTokenSpec accessTokenSpec;
+  @Mock private AccessTokenDenylist accessTokenDenylist;
   @Mock private IdentityUserAPIService identityUserService;
   @Mock private HttpServletRequest request;
   @Mock private HttpServletResponse response;
@@ -42,7 +48,7 @@ class AuthenticationFilterTest {
   @BeforeEach
   void setUp() {
     SecurityContextHolder.clearContext();
-    filter = new AuthenticationFilter(accessTokenSpec, identityUserService);
+    filter = new AuthenticationFilter(accessTokenSpec, accessTokenDenylist, identityUserService);
   }
 
   @Test
@@ -50,11 +56,13 @@ class AuthenticationFilterTest {
     UUID userId = UUID.randomUUID();
     List<String> roles = List.of("ADMIN");
     List<String> permissions = List.of("USER:READ", "ROLE:CREATE");
-    AccessTokenClaims claims = new AccessTokenClaims(userId, "admin.user", roles, permissions);
+    AccessTokenClaims claims = new AccessTokenClaims(userId, "admin.user", roles, permissions,
+        "jti-123", Instant.now().plusSeconds(900));
 
     when(request.getCookies()).thenReturn(
         new Cookie[] { new Cookie(AuthConstant.ACCESS_TOKEN_KEY, "sample-valid-token") });
     when(accessTokenSpec.validate("sample-valid-token")).thenReturn(claims);
+    when(accessTokenDenylist.isRevoked(claims.jti())).thenReturn(false);
 
     filter.doFilterInternal(request, response, filterChain);
 
@@ -76,6 +84,31 @@ class AuthenticationFilterTest {
     assertTrue(authorityStrings.contains("USER:READ"));
     assertTrue(authorityStrings.contains("ROLE:CREATE"));
 
+    verify(filterChain).doFilter(request, response);
+  }
+
+  @Test
+  void shouldNotFilter_shouldReturnTrue_forLogoutPath() {
+    when(request.getServletPath()).thenReturn("/api/v1/auth/logout");
+    assertTrue(filter.shouldNotFilter(request));
+
+    when(request.getServletPath()).thenReturn("/api/v1/auth/refresh");
+    assertFalse(filter.shouldNotFilter(request));
+  }
+
+  @Test
+  void doFilter_ShouldSkipDenylistLookup_WhenJtiIsNull() throws Exception {
+    UUID userId = UUID.randomUUID();
+    AccessTokenClaims claims = new AccessTokenClaims(userId, "legacy.user", List.of(), List.of());
+
+    when(request.getCookies()).thenReturn(
+        new Cookie[] { new Cookie(AuthConstant.ACCESS_TOKEN_KEY, "legacy-token") });
+    when(accessTokenSpec.validate("legacy-token")).thenReturn(claims);
+
+    filter.doFilterInternal(request, response, filterChain);
+
+    verify(accessTokenDenylist, never()).isRevoked(any());
+    assertNotNull(SecurityContextHolder.getContext().getAuthentication());
     verify(filterChain).doFilter(request, response);
   }
 }
