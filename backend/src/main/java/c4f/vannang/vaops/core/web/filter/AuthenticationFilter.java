@@ -3,6 +3,7 @@ package c4f.vannang.vaops.core.web.filter;
 import c4f.vannang.vaops.core.security.UserAvailabilityChecker;
 import c4f.vannang.vaops.shared.feature.security.AuthenticatedPrincipal;
 import c4f.vannang.vaops.shared.feature.security.UserAuthenticationToken;
+import c4f.vannang.vaops.shared.feature.token.AccessTokenDenylist;
 import c4f.vannang.vaops.shared.feature.token.AccessTokenSpec;
 import c4f.vannang.vaops.shared.feature.token.AuthConstant;
 import c4f.vannang.vaops.shared.feature.token.claims.AccessTokenClaims;
@@ -29,8 +30,16 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @RequiredArgsConstructor
 public class AuthenticationFilter extends OncePerRequestFilter {
 
+  private static final String LOGOUT_PATH = "/api/v1/iam/auth/logout";
+
   private final AccessTokenSpec accessTokenSpec;
+  private final AccessTokenDenylist accessTokenDenylist;
   private final UserAvailabilityChecker userAvailabilityChecker;
+
+  @Override
+  protected boolean shouldNotFilter(HttpServletRequest request) {
+    return LOGOUT_PATH.equals(request.getServletPath());
+  }
 
   @Override
   protected void doFilterInternal(
@@ -41,6 +50,12 @@ public class AuthenticationFilter extends OncePerRequestFilter {
 
     if (token != null) {
       AccessTokenClaims claims = accessTokenSpec.validate(token);
+      if (claims.jti() != null
+          && !claims.jti().isBlank()
+          && accessTokenDenylist.isRevoked(claims.jti())) {
+        filterChain.doFilter(request, response);
+        return;
+      }
       userAvailabilityChecker.checkAvailable(claims.userId());
 
       AuthenticatedPrincipal principal = new AuthenticatedPrincipal(

@@ -57,6 +57,7 @@ import c4f.vannang.vaops.shared.exception.UnauthenticatedException;
 import c4f.vannang.vaops.shared.exception.ValidationException;
 import c4f.vannang.vaops.shared.feature.crypto.DeterministicHashStrategy;
 import c4f.vannang.vaops.shared.feature.crypto.DeterministicHashStrategyFactory;
+import c4f.vannang.vaops.shared.feature.token.AccessTokenDenylist;
 import c4f.vannang.vaops.shared.feature.token.AccessTokenSpec;
 import c4f.vannang.vaops.shared.feature.token.RefreshTokenSpec;
 import c4f.vannang.vaops.shared.feature.token.claims.AccessTokenClaims;
@@ -98,6 +99,9 @@ class AuthenticationServiceTest {
 
   @Mock
   private RefreshTokenWriteRepository refreshTokenWriteRepository;
+
+  @Mock
+  private AccessTokenDenylist denylist;
 
   @Mock
   private DeterministicHashStrategyFactory deterministicHashStrategyFactory;
@@ -502,7 +506,7 @@ class AuthenticationServiceTest {
     @Test
     void logout_ShouldRevokeTokenAndReturnTrue_WhenTokenIsFound() {
       // given
-      LogoutCommand command = new LogoutCommand("refresh-token");
+      LogoutCommand command = new LogoutCommand("refresh-token", null);
       stubHashStrategy();
       RefreshToken storedToken = validRefreshToken(UUID.randomUUID());
       when(refreshTokenQueryRepository.findByTokenHash(TOKEN_HASH)).thenReturn(Optional.of(storedToken));
@@ -519,7 +523,7 @@ class AuthenticationServiceTest {
     @Test
     void logout_ShouldReturnFalse_WhenTokenIsNotFound() {
       // given
-      LogoutCommand command = new LogoutCommand("refresh-token");
+      LogoutCommand command = new LogoutCommand("refresh-token", null);
       stubHashStrategy();
       when(refreshTokenQueryRepository.findByTokenHash(TOKEN_HASH)).thenReturn(Optional.empty());
 
@@ -529,6 +533,63 @@ class AuthenticationServiceTest {
       // then
       assertThat(result.success()).isFalse();
       verify(refreshTokenWriteRepository, never()).save(any(RefreshToken.class));
+    }
+
+    @Test
+    void logout_ShouldRevokeAccessToken_WhenAccessTokenPresent() {
+      // given
+      UUID userId = UUID.randomUUID();
+      String jti = UUID.randomUUID().toString();
+      Instant expiresAt = Instant.now().plusSeconds(900);
+      AccessTokenClaims claims =
+          new AccessTokenClaims(userId, ACCOUNT_NAME, List.of(), List.of(), jti, expiresAt);
+      when(accessTokenSpec.validate("access-token")).thenReturn(claims);
+      LogoutCommand command = new LogoutCommand(null, "access-token");
+      lenient().when(refreshTokenQueryRepository.findByTokenHash(any())).thenReturn(Optional.empty());
+
+      // when
+      LogoutCommandResult result = authenticationService.logout(command);
+
+      // then
+      assertThat(result.success()).isTrue();
+      verify(denylist).revoke(jti, userId, expiresAt);
+    }
+
+    @Test
+    void logout_ShouldNotThrow_WhenAccessTokenExpired() {
+      // given
+      when(accessTokenSpec.validate("expired-access-token"))
+          .thenThrow(new UnauthenticatedException("Access token is expired"));
+      LogoutCommand command = new LogoutCommand(null, "expired-access-token");
+      lenient().when(refreshTokenQueryRepository.findByTokenHash(any())).thenReturn(Optional.empty());
+
+      // when
+      LogoutCommandResult result = authenticationService.logout(command);
+
+      // then
+      assertThat(result.success()).isFalse();
+      verify(denylist, never()).revoke(any(), any(), any());
+    }
+
+    @Test
+    void logout_ShouldSkipDenylist_WhenAccessTokenHasNoJti() {
+      // given
+      UUID userId = UUID.randomUUID();
+      AccessTokenClaims claims = new AccessTokenClaims(userId, ACCOUNT_NAME, List.of(), List.of());
+      when(accessTokenSpec.validate("access-token")).thenReturn(claims);
+      LogoutCommand command = new LogoutCommand("refresh-token", "access-token");
+      stubHashStrategy();
+      RefreshToken storedToken = validRefreshToken(userId);
+      when(refreshTokenQueryRepository.findByTokenHash(TOKEN_HASH)).thenReturn(Optional.of(storedToken));
+
+      // when
+      LogoutCommandResult result = authenticationService.logout(command);
+
+      // then
+      assertThat(result.success()).isTrue();
+      verify(denylist, never()).revoke(any(), any(), any());
+      assertThat(storedToken.isRevoked()).isTrue();
+      verify(refreshTokenWriteRepository).save(storedToken);
     }
   }
 }

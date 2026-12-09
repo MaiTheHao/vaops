@@ -62,6 +62,8 @@ public class SecurityConfig {
             .permitAll()
             .requestMatchers("/api/v1/iam/auth/refresh")
             .permitAll()
+            .requestMatchers("/api/v1/iam/auth/logout")
+            .permitAll()
             .anyRequest()
             .authenticated())
         .addFilterBefore(authenticationFilter, UsernamePasswordAuthenticationFilter.class)

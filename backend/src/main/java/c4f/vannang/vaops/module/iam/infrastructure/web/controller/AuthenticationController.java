@@ -6,7 +6,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -139,16 +138,18 @@ public class AuthenticationController {
     }
 
     @PostMapping("/logout")
-    @PreAuthorize("isAuthenticated()")
     @Operation(summary = "User logout and clear session cookies")
+    @SecurityRequirements({})
     @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Logged out successfully"),
-        @ApiResponse(responseCode = "401", description = "Unauthenticated")
+        @ApiResponse(responseCode = "200", description = "Logged out successfully")
     })
     public ResponseEntity<Void> logout(HttpServletRequest request) {
         String refreshTokenValue = extractRefreshTokenFromCookie(request);
-        if (refreshTokenValue != null && !refreshTokenValue.isBlank()) {
-            authenticationService.logout(new LogoutCommand(refreshTokenValue));
+        String accessTokenValue = extractAccessTokenFromCookie(request);
+        boolean hasRefreshToken = refreshTokenValue != null && !refreshTokenValue.isBlank();
+        boolean hasAccessToken = accessTokenValue != null && !accessTokenValue.isBlank();
+        if (hasRefreshToken || hasAccessToken) {
+            authenticationService.logout(new LogoutCommand(refreshTokenValue, accessTokenValue));
         }
 
         ResponseCookie accessCookie = ResponseCookie.from(AuthConstant.ACCESS_TOKEN_KEY, "")
@@ -171,6 +172,18 @@ public class AuthenticationController {
                 .header(HttpHeaders.SET_COOKIE, accessCookie.toString())
                 .header(HttpHeaders.SET_COOKIE, refreshCookie.toString())
                 .build();
+    }
+
+    private String extractAccessTokenFromCookie(HttpServletRequest request) {
+        if (request.getCookies() == null) {
+            return null;
+        }
+        for (Cookie cookie : request.getCookies()) {
+            if (AuthConstant.ACCESS_TOKEN_KEY.equals(cookie.getName())) {
+                return cookie.getValue();
+            }
+        }
+        return null;
     }
 
     private String extractRefreshTokenFromCookie(HttpServletRequest request) {

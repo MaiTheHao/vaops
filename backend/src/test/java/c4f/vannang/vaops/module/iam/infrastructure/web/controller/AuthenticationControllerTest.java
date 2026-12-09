@@ -2,6 +2,7 @@ package c4f.vannang.vaops.module.iam.infrastructure.web.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -132,7 +133,7 @@ class AuthenticationControllerTest {
     @Test
     void logout_ShouldRevokeAndClearCookies_WhenRefreshTokenCookieExists() {
         // given
-        HttpServletRequest request = requestWithRefreshCookie(REFRESH_TOKEN);
+        HttpServletRequest request = requestWithCookies(ACCESS_TOKEN, REFRESH_TOKEN);
 
         // when
         ResponseEntity<Void> response = controller.logout(request);
@@ -140,7 +141,7 @@ class AuthenticationControllerTest {
         // then
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getHeaders().getFirst(HttpHeaders.SET_COOKIE)).isNotNull();
-        verify(authenticationService).logout(new LogoutCommand(REFRESH_TOKEN));
+        verify(authenticationService).logout(new LogoutCommand(REFRESH_TOKEN, ACCESS_TOKEN));
     }
 
     @Test
@@ -166,8 +167,10 @@ class AuthenticationControllerTest {
 
         // then
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getHeaders().getFirst(HttpHeaders.SET_COOKIE)).isNotNull();
-        verify(authenticationService, never()).logout(new LogoutCommand(REFRESH_TOKEN));
+        assertThat(response.getHeaders().get(HttpHeaders.SET_COOKIE)).hasSize(2);
+        assertThat(response.getHeaders().get(HttpHeaders.SET_COOKIE))
+            .allMatch(cookie -> cookie.contains("Max-Age=0"));
+        verify(authenticationService, never()).logout(new LogoutCommand(null, null));
     }
 
     @Test
@@ -182,6 +185,31 @@ class AuthenticationControllerTest {
             .isInstanceOf(UnauthenticatedException.class)
             .hasMessage("Refresh token is missing");
         verify(authenticationService, never()).refreshToken(new RefreshTokenCommand(REFRESH_TOKEN));
+    }
+
+    @Test
+    void logout_ShouldClearBothCookies_WhenNoTokensPresent() {
+        // given
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        when(request.getCookies()).thenReturn(null);
+
+        // when
+        ResponseEntity<Void> response = controller.logout(request);
+
+        // then
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getHeaders().get(HttpHeaders.SET_COOKIE)).hasSize(2);
+        assertThat(response.getHeaders().get(HttpHeaders.SET_COOKIE))
+            .allMatch(cookie -> cookie.contains("Max-Age=0"));
+        verify(authenticationService, never()).logout(any());
+    }
+
+    private HttpServletRequest requestWithCookies(String accessTokenValue, String refreshTokenValue) {
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        Cookie accessCookie = new Cookie(AuthConstant.ACCESS_TOKEN_KEY, accessTokenValue);
+        Cookie refreshCookie = new Cookie(REFRESH_COOKIE_NAME, refreshTokenValue);
+        when(request.getCookies()).thenReturn(new Cookie[] {accessCookie, refreshCookie});
+        return request;
     }
 
     private HttpServletRequest requestWithRefreshCookie(String refreshTokenValue) {

@@ -13,6 +13,7 @@ import c4f.vannang.vaops.module.iam.internal.repository.UserWriteRepository;
 import c4f.vannang.vaops.module.iam.internal.service.impl.UserProfileServiceImpl;
 import c4f.vannang.vaops.shared.exception.BusinessRuleViolationException;
 import c4f.vannang.vaops.shared.exception.ResourceNotFoundException;
+import c4f.vannang.vaops.shared.feature.token.RefreshTokenRevocationPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -27,6 +28,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -39,6 +41,8 @@ class UserProfileServiceTest {
   private UserWriteRepository userWriteRepository;
   @Mock
   private PasswordEncoder passwordEncoder;
+  @Mock
+  private RefreshTokenRevocationPort refreshTokenRevocationPort;
 
   @InjectMocks
   private UserProfileServiceImpl userProfileService;
@@ -114,6 +118,7 @@ class UserProfileServiceTest {
     // then
     verify(userWriteRepository).save(user);
     assertThat(user.getPasswordHash().value()).isEqualTo("new_encoded_pass");
+    verify(refreshTokenRevocationPort).revokeAllForUser(userId);
   }
 
   @Test
@@ -128,5 +133,6 @@ class UserProfileServiceTest {
         new ChangePasswordCommand(userId, "WrongPass!", "NewPass123!")))
         .isInstanceOf(BusinessRuleViolationException.class)
         .hasMessage("Invalid old password");
+    verify(refreshTokenRevocationPort, never()).revokeAllForUser(userId);
   }
 }
