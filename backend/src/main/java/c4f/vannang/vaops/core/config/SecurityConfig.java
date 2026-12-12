@@ -1,8 +1,9 @@
 package c4f.vannang.vaops.core.config;
 
 import c4f.vannang.vaops.core.env.CorsProperties;
+import c4f.vannang.vaops.core.web.advice.SecurityErrorWriter;
 import c4f.vannang.vaops.core.web.filter.AuthenticationFilter;
-import org.springframework.beans.factory.annotation.Qualifier;
+import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -13,7 +14,6 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-import org.springframework.web.servlet.HandlerExceptionResolver;
 
 @Configuration
 @EnableMethodSecurity
@@ -21,15 +21,15 @@ public class SecurityConfig {
 
   private final AuthenticationFilter authenticationFilter;
   private final CorsProperties corsProperties;
-  private final HandlerExceptionResolver resolver;
+  private final SecurityErrorWriter securityErrorWriter;
 
   public SecurityConfig(
       AuthenticationFilter authenticationFilter,
       CorsProperties corsProperties,
-      @Qualifier("handlerExceptionResolver") HandlerExceptionResolver resolver) {
+      SecurityErrorWriter securityErrorWriter) {
     this.authenticationFilter = authenticationFilter;
     this.corsProperties = corsProperties;
-    this.resolver = resolver;
+    this.securityErrorWriter = securityErrorWriter;
   }
 
   @Bean
@@ -42,9 +42,10 @@ public class SecurityConfig {
         .logout(logout -> logout.disable())
         .httpBasic(httpBasic -> httpBasic.disable())
         .exceptionHandling(ex -> ex
-            .authenticationEntryPoint((req, res, e) -> resolver.resolveException(req, res, null, e))
-            .accessDeniedHandler((req, res, e) -> resolver.resolveException(req, res, null, e)))
-        .authorizeHttpRequests(auth -> auth.requestMatchers(
+            .authenticationEntryPoint((req, res, e) -> securityErrorWriter.write(req, res, e))
+            .accessDeniedHandler((req, res, e) -> securityErrorWriter.write(req, res, e)))
+        .authorizeHttpRequests(auth -> auth.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+            .requestMatchers(
                 "/hello",
                 "/api/v1/hello",
                 "/api-uidocs",
@@ -52,6 +53,8 @@ public class SecurityConfig {
                 "/api-docs/**",
                 "/swagger-ui/**",
                 "/swagger-ui.html")
+            .permitAll()
+            .requestMatchers("/error")
             .permitAll()
             .requestMatchers("/api/v1/iam/auth/login")
             .permitAll()
