@@ -3,8 +3,9 @@ package c4f.vannang.vaops.core.web.advice;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import c4f.vannang.vaops.shared.enumeration.ErrorCode;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.slf4j.MDC;
@@ -20,8 +21,7 @@ class SecurityErrorWriterTest {
 
   @BeforeEach
   void setUp() {
-    objectMapper = new ObjectMapper();
-    objectMapper.findAndRegisterModules();
+    objectMapper = JsonMapper.builder().build();
     writer = new SecurityErrorWriter(objectMapper);
     MDC.clear();
   }

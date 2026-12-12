@@ -2,7 +2,7 @@ package c4f.vannang.vaops.core.web.advice;
 
 import c4f.vannang.vaops.shared.enumeration.ErrorCode;
 import c4f.vannang.vaops.shared.exception.ErrorResponse;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
