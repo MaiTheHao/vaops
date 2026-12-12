@@ -38,7 +38,7 @@ Current repo reality — **not** enforced conventions. Do not present these as r
 
 ```java
 @RestController
-@RequestMapping("/api/v1/users")
+@RequestMapping("/api/v1/iam/users")
 @RequiredArgsConstructor
 @Tag(name = "Users", description = "User registration and profile management")
 public class UserController {

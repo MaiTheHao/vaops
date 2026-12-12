@@ -1,0 +1,23 @@
+package c4f.vannang.vaops.modules.iam.internal.service;
+
+import c4f.vannang.vaops.modules.iam.internal.domain.Role;
+import c4f.vannang.vaops.modules.iam.internal.dto.AssignPermissionsToRoleCommand;
+import c4f.vannang.vaops.modules.iam.internal.dto.CreateRoleCommand;
+import c4f.vannang.vaops.modules.iam.internal.dto.RevokePermissionFromRoleCommand;
+import c4f.vannang.vaops.modules.iam.internal.dto.RoleSearchCriteria;
+import c4f.vannang.vaops.modules.iam.internal.dto.UpdateRoleCommand;
+import c4f.vannang.vaops.shared.dto.PageResponse;
+import java.util.List;
+import java.util.UUID;
+
+public interface RoleService {
+  Role createRole(CreateRoleCommand command);
+  Role updateRole(UpdateRoleCommand command);
+  void softDeleteRole(UUID id, UUID deletedBy);
+  void hardDeleteRole(UUID id);
+  Role getRoleById(UUID id);
+  List<Role> getRolesByUserId(UUID userId);
+  PageResponse<Role> searchRoles(RoleSearchCriteria criteria);
+  void assignPermissionsToRole(AssignPermissionsToRoleCommand command);
+  void unassignPermissionsFromRole(RevokePermissionFromRoleCommand command);
+}

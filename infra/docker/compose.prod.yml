@@ -50,7 +50,7 @@ services:
     restart: 'no'
 
   backend:
-    image: ${DOCKER_USERNAME}/vaops-backend:latest
+    image: ${DOCKER_USERNAME}/vaops-backend:${BACKEND_TAG:-latest}
     container_name: vaops-backend
     restart: unless-stopped
     environment:
@@ -71,7 +71,7 @@ services:
         condition: service_completed_successfully
 
   frontend:
-    image: ${DOCKER_USERNAME}/vaops-frontend:latest
+    image: ${DOCKER_USERNAME}/vaops-frontend:${FRONTEND_TAG:-latest}
     container_name: vaops-frontend
     restart: unless-stopped
     networks:
