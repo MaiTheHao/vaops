@@ -21,7 +21,7 @@ import c4f.vannang.vaops.modules.iam.internal.dto.RevokePermissionFromRoleComman
 import c4f.vannang.vaops.modules.iam.internal.dto.RevokeRoleFromUserCommand;
 import c4f.vannang.vaops.modules.iam.internal.dto.UpdatePermissionCommand;
 import c4f.vannang.vaops.modules.iam.internal.dto.UpdateRoleCommand;
-import c4f.vannang.vaops.modules.iam.port.util.PermissionUtils;
+import c4f.vannang.vaops.modules.iam.internal.util.PermissionUtils;
 import c4f.vannang.vaops.shared.dto.PageResponse;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;

@@ -17,6 +17,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
 import c4f.vannang.vaops.core.constant.AuthConstant;
+import c4f.vannang.vaops.modules.iam.port.dto.CheckAvailableUserQuery;
 import c4f.vannang.vaops.modules.iam.port.service.IdentityUserAPIService;
 import c4f.vannang.vaops.shared.feature.security.AuthenticatedPrincipal;
 import c4f.vannang.vaops.shared.feature.security.UserAuthenticationToken;
@@ -32,7 +33,7 @@ class AuthenticationFilterTest {
 
   @Mock private HandlerExceptionResolver handlerExceptionResolver;
   @Mock private AccessTokenSpec accessTokenSpec;
-  @Mock private IdentityUserAPIService identityUserService;
+  @Mock private IdentityUserAPIService identityUserAPIService;
   @Mock private HttpServletRequest request;
   @Mock private HttpServletResponse response;
   @Mock private FilterChain filterChain;
@@ -42,7 +43,7 @@ class AuthenticationFilterTest {
   @BeforeEach
   void setUp() {
     SecurityContextHolder.clearContext();
-    filter = new AuthenticationFilter(accessTokenSpec, identityUserService);
+    filter = new AuthenticationFilter(accessTokenSpec, identityUserAPIService);
   }
 
   @Test
@@ -76,6 +77,7 @@ class AuthenticationFilterTest {
     assertTrue(authorityStrings.contains("USER:READ"));
     assertTrue(authorityStrings.contains("ROLE:CREATE"));
 
+    verify(identityUserAPIService).checkAvailableUser(new CheckAvailableUserQuery(userId));
     verify(filterChain).doFilter(request, response);
   }
 }

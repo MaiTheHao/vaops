@@ -10,12 +10,17 @@ import static org.mockito.Mockito.when;
 import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.ChangePasswordWebRequest;
 import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.ProfileWebResponse;
 import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.PutUpdateProfileWebRequest;
+import c4f.vannang.vaops.modules.iam.infrastructure.web.mapper.IdentityWebMapper;
+import c4f.vannang.vaops.modules.iam.internal.domain.User;
+import c4f.vannang.vaops.modules.iam.internal.domain.valueobject.AccountName;
+import c4f.vannang.vaops.modules.iam.internal.domain.valueobject.AvatarUrl;
+import c4f.vannang.vaops.modules.iam.internal.domain.valueobject.DisplayName;
+import c4f.vannang.vaops.modules.iam.internal.domain.valueobject.PasswordHash;
+import c4f.vannang.vaops.modules.iam.internal.dto.ChangePasswordCommand;
+import c4f.vannang.vaops.modules.iam.internal.dto.FindByIdCommand;
+import c4f.vannang.vaops.modules.iam.internal.dto.UpdateProfileCommand;
+import c4f.vannang.vaops.modules.iam.internal.service.UserProfileService;
 import c4f.vannang.vaops.modules.iam.internal.service.UserService;
-import c4f.vannang.vaops.modules.iam.port.dto.ChangePasswordRequest;
-import c4f.vannang.vaops.modules.iam.port.dto.FindByIdQuery;
-import c4f.vannang.vaops.modules.iam.port.dto.UpdateProfileRequest;
-import c4f.vannang.vaops.modules.iam.port.dto.UserDto;
-import c4f.vannang.vaops.modules.iam.port.service.IdentityProfileAPIService;
 import c4f.vannang.vaops.shared.exception.ResourceNotFoundException;
 import c4f.vannang.vaops.shared.feature.security.AuthenticatedPrincipal;
 import java.util.UUID;
@@ -32,31 +37,43 @@ import org.springframework.http.ResponseEntity;
 class ProfileControllerTest {
 
   @Mock
-  private IdentityProfileAPIService identityProfileService;
+  private UserProfileService userProfileService;
 
   @Mock
   private UserService userService;
+
+  @Mock
+  private IdentityWebMapper identityWebMapper;
 
   @InjectMocks
   private ProfileController profileController;
 
   private UUID userId;
   private AuthenticatedPrincipal principal;
-  private UserDto user;
+  private User user;
+  private ProfileWebResponse profileResponse;
 
   @BeforeEach
   void setUp() {
     userId = UUID.randomUUID();
     principal = new AuthenticatedPrincipal(userId, "test.user");
 
-    user = new UserDto(
-        userId, "test.user", "Test User", "https://example.com/avatar.png", true, null, null, null);
+    user = User.register(
+        new AccountName("test.user"),
+        new PasswordHash("encoded"),
+        new DisplayName("Test User"),
+        new AvatarUrl("https://example.com/avatar.png"));
+    user.setId(userId);
+
+    profileResponse = new ProfileWebResponse(
+        userId, "test.user", "Test User", "https://example.com/avatar.png", null, null, null);
   }
 
   @Test
   void getMyProfile_ShouldReturnProfile_WhenUserExists() {
     // given
-    when(identityProfileService.getProfile(new FindByIdQuery(userId))).thenReturn(user);
+    when(userProfileService.getProfile(new FindByIdCommand(userId))).thenReturn(user);
+    when(identityWebMapper.toProfileWebResponse(user)).thenReturn(profileResponse);
 
     // when
     ResponseEntity<ProfileWebResponse> response = profileController.getMyProfile(principal);
@@ -69,14 +86,20 @@ class ProfileControllerTest {
     assertThat(response.getBody().displayName()).isEqualTo("Test User");
     assertThat(response.getBody().avatarUrl()).isEqualTo("https://example.com/avatar.png");
 
-    verify(identityProfileService).getProfile(new FindByIdQuery(userId));
+    verify(userProfileService).getProfile(new FindByIdCommand(userId));
+    verify(identityWebMapper).toProfileWebResponse(user);
   }
 
   @Test
   void getMyProfile_ShouldHandleNullValueObjects_WhenUserHasNullFields() {
     // given
-    UserDto userWithNulls = new UserDto(userId, null, null, null, true, null, null, null);
-    when(identityProfileService.getProfile(new FindByIdQuery(userId))).thenReturn(userWithNulls);
+    User userWithNulls = User.register(
+        null, new PasswordHash("encoded"), null, null);
+    userWithNulls.setId(userId);
+    ProfileWebResponse responseWithNulls = new ProfileWebResponse(
+        userId, null, null, null, null, null, null);
+    when(userProfileService.getProfile(new FindByIdCommand(userId))).thenReturn(userWithNulls);
+    when(identityWebMapper.toProfileWebResponse(userWithNulls)).thenReturn(responseWithNulls);
 
     // when
     ResponseEntity<ProfileWebResponse> response = profileController.getMyProfile(principal);
@@ -88,12 +111,14 @@ class ProfileControllerTest {
     assertThat(response.getBody().accountName()).isNull();
     assertThat(response.getBody().displayName()).isNull();
     assertThat(response.getBody().avatarUrl()).isNull();
+
+    verify(identityWebMapper).toProfileWebResponse(userWithNulls);
   }
 
   @Test
   void getMyProfile_ShouldThrowResourceNotFoundException_WhenUserNotFound() {
     // given
-    when(identityProfileService.getProfile(new FindByIdQuery(userId)))
+    when(userProfileService.getProfile(new FindByIdCommand(userId)))
         .thenThrow(new ResourceNotFoundException("User not found"));
 
     // when / then
@@ -108,19 +133,25 @@ class ProfileControllerTest {
     PutUpdateProfileWebRequest request =
         new PutUpdateProfileWebRequest("New Display Name", "https://example.com/new-avatar.png");
 
-    UserDto updated = new UserDto(
+    User updated = User.register(
+        new AccountName("test.user"),
+        new PasswordHash("encoded"),
+        new DisplayName("New Display Name"),
+        new AvatarUrl("https://example.com/new-avatar.png"));
+    updated.setId(userId);
+    ProfileWebResponse updatedResponse = new ProfileWebResponse(
         userId,
         "test.user",
         "New Display Name",
         "https://example.com/new-avatar.png",
-        true,
         null,
         null,
         null);
 
-    when(identityProfileService.updateProfile(new UpdateProfileRequest(
+    when(userProfileService.updateProfile(new UpdateProfileCommand(
             userId, "New Display Name", "https://example.com/new-avatar.png")))
         .thenReturn(updated);
+    when(identityWebMapper.toProfileWebResponse(updated)).thenReturn(updatedResponse);
 
     // when
     ResponseEntity<ProfileWebResponse> response =
@@ -132,9 +163,10 @@ class ProfileControllerTest {
     assertThat(response.getBody().displayName()).isEqualTo("New Display Name");
     assertThat(response.getBody().avatarUrl()).isEqualTo("https://example.com/new-avatar.png");
 
-    verify(identityProfileService)
-        .updateProfile(new UpdateProfileRequest(
+    verify(userProfileService)
+        .updateProfile(new UpdateProfileCommand(
             userId, "New Display Name", "https://example.com/new-avatar.png"));
+    verify(identityWebMapper).toProfileWebResponse(updated);
   }
 
   @Test
@@ -149,8 +181,8 @@ class ProfileControllerTest {
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
     assertThat(response.getBody()).isNull();
 
-    verify(identityProfileService)
-        .changePassword(new ChangePasswordRequest(userId, "OldPass123!", "NewPass123!"));
+    verify(userProfileService)
+        .changePassword(new ChangePasswordCommand(userId, "OldPass123!", "NewPass123!"));
   }
 
   @Test

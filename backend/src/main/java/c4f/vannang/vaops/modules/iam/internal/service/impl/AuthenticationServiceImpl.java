@@ -1,27 +1,30 @@
 package c4f.vannang.vaops.modules.iam.internal.service.impl;
 
 import c4f.vannang.vaops.core.env.AuthProperties;
+import c4f.vannang.vaops.modules.iam.internal.domain.Permission;
 import c4f.vannang.vaops.modules.iam.internal.domain.RefreshToken;
+import c4f.vannang.vaops.modules.iam.internal.domain.Role;
+import c4f.vannang.vaops.modules.iam.internal.domain.User;
+import c4f.vannang.vaops.modules.iam.internal.dto.FindByAccountNameCommand;
+import c4f.vannang.vaops.modules.iam.internal.dto.FindByIdCommand;
 import c4f.vannang.vaops.modules.iam.internal.dto.LoginCommand;
 import c4f.vannang.vaops.modules.iam.internal.dto.LoginCommandResult;
 import c4f.vannang.vaops.modules.iam.internal.dto.LogoutCommand;
 import c4f.vannang.vaops.modules.iam.internal.dto.LogoutCommandResult;
+import c4f.vannang.vaops.modules.iam.internal.dto.RecordSuccessfulLoginCommand;
 import c4f.vannang.vaops.modules.iam.internal.dto.RefreshTokenCommand;
 import c4f.vannang.vaops.modules.iam.internal.dto.RefreshTokenCommandResult;
 import c4f.vannang.vaops.modules.iam.internal.dto.RegisterCommand;
 import c4f.vannang.vaops.modules.iam.internal.dto.RegisterCommandResult;
+import c4f.vannang.vaops.modules.iam.internal.dto.RegisterUserCommand;
 import c4f.vannang.vaops.modules.iam.internal.repository.RefreshTokenQueryRepository;
 import c4f.vannang.vaops.modules.iam.internal.repository.RefreshTokenWriteRepository;
 import c4f.vannang.vaops.modules.iam.internal.service.AuthenticationService;
-import c4f.vannang.vaops.modules.iam.port.dto.PermissionDto;
-import c4f.vannang.vaops.modules.iam.port.dto.RoleDto;
-import c4f.vannang.vaops.modules.iam.port.service.AuthorizationAPIService;
-import c4f.vannang.vaops.modules.iam.port.util.PermissionUtils;
-import c4f.vannang.vaops.modules.iam.port.dto.FindByIdQuery;
-import c4f.vannang.vaops.modules.iam.port.dto.RecordSuccessfulLoginRequest;
-import c4f.vannang.vaops.modules.iam.port.dto.RegisterRequest;
-import c4f.vannang.vaops.modules.iam.port.dto.UserDto;
-import c4f.vannang.vaops.modules.iam.port.service.IdentityUserAPIService;
+import c4f.vannang.vaops.modules.iam.internal.service.PermissionService;
+import c4f.vannang.vaops.modules.iam.internal.service.RoleService;
+import c4f.vannang.vaops.modules.iam.internal.service.UserRoleService;
+import c4f.vannang.vaops.modules.iam.internal.service.UserService;
+import c4f.vannang.vaops.modules.iam.internal.util.PermissionUtils;
 import c4f.vannang.vaops.shared.enumeration.DeterministicHashAlgorithm;
 import c4f.vannang.vaops.shared.exception.AbstractPlatformException;
 import c4f.vannang.vaops.shared.exception.InternalServerException;
@@ -47,22 +50,25 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 class AuthenticationServiceImpl implements AuthenticationService {
 
-  private final IdentityUserAPIService identityUserService;
+  private final UserService userService;
+  private final UserRoleService userRoleService;
+  private final RoleService roleService;
+  private final PermissionService permissionService;
   private final AccessTokenSpec accessTokenSpec;
   private final RefreshTokenSpec refreshTokenSpec;
   private final AuthProperties authProperties;
   private final RefreshTokenQueryRepository refreshTokenQueryRepository;
   private final RefreshTokenWriteRepository refreshTokenWriteRepository;
   private final DeterministicHashStrategyFactory deterministicHashStrategyFactory;
-  private final AuthorizationAPIService authorizationAPIService;
 
   @Override
   public LoginCommandResult login(LoginCommand command) {
     try {
-      UserDto user = identityUserService.verifyCredentials(command.accountName(), command.password());
-      UUID userId = user.id();
+      User user = userService.verifyCredentials(
+          new FindByAccountNameCommand(command.accountName()), command.password());
+      UUID userId = user.getId();
 
-      AccessTokenClaims accessClaims = buildAccessTokenClaims(userId, user.accountName());
+      AccessTokenClaims accessClaims = buildAccessTokenClaims(userId, user.getAccountName().value());
       RefreshTokenClaims refreshClaims = new RefreshTokenClaims(userId);
       String accessToken = accessTokenSpec.generate(accessClaims);
       String refreshToken = refreshTokenSpec.generate(refreshClaims);
@@ -71,7 +77,7 @@ class AuthenticationServiceImpl implements AuthenticationService {
       Instant expiredAt = Instant.now().plusMillis(authProperties.getJwt().getRefreshExpirationMs());
 
       refreshTokenWriteRepository.save(RefreshToken.create(userId, tokenHash, expiredAt));
-      identityUserService.recordSuccessfulLogin(new RecordSuccessfulLoginRequest(userId));
+      userService.recordSuccessfulLogin(new RecordSuccessfulLoginCommand(userId));
       return new LoginCommandResult(accessToken, refreshToken);
     } catch (AbstractPlatformException ex) {
       throw ex;
@@ -85,15 +91,20 @@ class AuthenticationServiceImpl implements AuthenticationService {
   @Transactional
   public RegisterCommandResult register(RegisterCommand command) {
     try {
-      RegisterRequest identityRegisterRequest = new RegisterRequest(command.accountName(), command.password(),
+      RegisterUserCommand registerCommand = new RegisterUserCommand(
+          command.accountName(),
+          command.password(),
           command.displayName(),
           command.avatarUrl());
 
-      UserDto registeredUser = identityUserService.register(identityRegisterRequest);
-      authorizationAPIService.assignDefaultRoleToUser(registeredUser.id());
+      User registeredUser = userService.register(registerCommand);
+      userRoleService.assignDefaultRoleToUser(registeredUser.getId());
 
-      return new RegisterCommandResult(registeredUser.id(), registeredUser.accountName(),
-          registeredUser.displayName(), registeredUser.avatarUrl());
+      return new RegisterCommandResult(
+          registeredUser.getId(),
+          registeredUser.getAccountName().value(),
+          registeredUser.getDisplayName() != null ? registeredUser.getDisplayName().value() : null,
+          registeredUser.getAvatarUrl() != null ? registeredUser.getAvatarUrl().value() : null);
     } catch (AbstractPlatformException e) {
       throw e;
     } catch (Exception e) {
@@ -132,18 +143,18 @@ class AuthenticationServiceImpl implements AuthenticationService {
       throw new UnauthenticatedException("Refresh token has already been used within grace window.");
     }
 
-    UserDto user = identityUserService
-        .getUserById(new FindByIdQuery(claims.userId()))
+    User user = userService
+        .findUserById(new FindByIdCommand(claims.userId()))
         .orElseThrow(() -> new UnauthenticatedException("User not found"));
 
-    if (!user.active())
+    if (!user.isActive())
       throw new UnauthenticatedException("User account is inactive");
 
     List<RefreshToken> tokensToSave = new ArrayList<>();
     storedToken.revoke();
     tokensToSave.add(storedToken);
 
-    AccessTokenClaims accessClaims = buildAccessTokenClaims(claims.userId(), user.accountName());
+    AccessTokenClaims accessClaims = buildAccessTokenClaims(claims.userId(), user.getAccountName().value());
     RefreshTokenClaims refreshClaims = new RefreshTokenClaims(claims.userId());
     String newAccessToken = accessTokenSpec.generate(accessClaims);
     String newRefreshToken = refreshTokenSpec.generate(refreshClaims);
@@ -176,12 +187,18 @@ class AuthenticationServiceImpl implements AuthenticationService {
   }
 
   private AccessTokenClaims buildAccessTokenClaims(UUID userId, String accountName) {
-    List<RoleDto> roleDtos = authorizationAPIService.getRolesByUserId(userId);
-    List<PermissionDto> permDtos = authorizationAPIService.getPermissionsByUserId(userId);
+    List<Role> roles = roleService.getRolesByUserId(userId);
+    List<Permission> permissions = permissionService.getPermissionsByUserId(userId);
 
-    List<String> roles = roleDtos.stream().map(RoleDto::code).toList();
-    List<String> permissions = permDtos.stream().map(PermissionUtils::format).toList();
+    List<String> roleCodes = roles.stream()
+        .map(role -> role.getCode().value())
+        .toList();
+    List<String> permissionCodes = permissions.stream()
+        .map(permission -> PermissionUtils.format(
+            permission.getResource().value(),
+            permission.getAction().value()))
+        .toList();
 
-    return new AccessTokenClaims(userId, accountName, roles, permissions);
+    return new AccessTokenClaims(userId, accountName, roleCodes, permissionCodes);
   }
 }

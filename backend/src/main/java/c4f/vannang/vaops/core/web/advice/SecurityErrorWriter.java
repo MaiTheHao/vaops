@@ -1,5 +1,6 @@
 package c4f.vannang.vaops.core.web.advice;
 
+import c4f.vannang.vaops.core.web.filter.RequestTraceFilter;
 import c4f.vannang.vaops.shared.enumeration.ErrorCode;
 import c4f.vannang.vaops.shared.exception.ErrorResponse;
 import tools.jackson.databind.ObjectMapper;
@@ -19,8 +20,6 @@ import org.springframework.util.StringUtils;
 @Slf4j
 @Component
 public class SecurityErrorWriter {
-
-  private static final String MDC_KEY = "requestId";
 
   private final ObjectMapper objectMapper;
 
@@ -62,7 +61,7 @@ public class SecurityErrorWriter {
       ErrorCode errorCode,
       String message)
       throws IOException {
-    String requestId = MDC.get(MDC_KEY);
+    String requestId = MDC.get(RequestTraceFilter.MDC_KEY);
     if (!StringUtils.hasText(requestId)) {
       requestId = "N/A";
     }

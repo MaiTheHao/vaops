@@ -3,12 +3,13 @@ package c4f.vannang.vaops.modules.iam.infrastructure.web.controller;
 import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.ChangePasswordWebRequest;
 import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.ProfileWebResponse;
 import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.PutUpdateProfileWebRequest;
+import c4f.vannang.vaops.modules.iam.infrastructure.web.mapper.IdentityWebMapper;
+import c4f.vannang.vaops.modules.iam.internal.domain.User;
+import c4f.vannang.vaops.modules.iam.internal.dto.ChangePasswordCommand;
+import c4f.vannang.vaops.modules.iam.internal.dto.FindByIdCommand;
+import c4f.vannang.vaops.modules.iam.internal.dto.UpdateProfileCommand;
+import c4f.vannang.vaops.modules.iam.internal.service.UserProfileService;
 import c4f.vannang.vaops.modules.iam.internal.service.UserService;
-import c4f.vannang.vaops.modules.iam.port.dto.ChangePasswordRequest;
-import c4f.vannang.vaops.modules.iam.port.dto.FindByIdQuery;
-import c4f.vannang.vaops.modules.iam.port.dto.UpdateProfileRequest;
-import c4f.vannang.vaops.modules.iam.port.dto.UserDto;
-import c4f.vannang.vaops.modules.iam.port.service.IdentityProfileAPIService;
 import c4f.vannang.vaops.shared.feature.security.AuthenticatedPrincipal;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -27,8 +28,9 @@ import org.springframework.web.bind.annotation.*;
 @Tag(name = "Profile", description = "User profile management operations")
 public class ProfileController {
 
-    private final IdentityProfileAPIService identityProfileService;
+    private final UserProfileService userProfileService;
     private final UserService userService;
+    private final IdentityWebMapper identityWebMapper;
 
     @GetMapping
     @PreAuthorize("hasAuthority('PROFILE:READ')")
@@ -40,8 +42,8 @@ public class ProfileController {
     })
     public ResponseEntity<ProfileWebResponse> getMyProfile(
             @AuthenticationPrincipal AuthenticatedPrincipal principal) {
-        UserDto user = identityProfileService.getProfile(new FindByIdQuery(principal.userId()));
-        return ResponseEntity.ok(toResponse(user));
+        User user = userProfileService.getProfile(new FindByIdCommand(principal.userId()));
+        return ResponseEntity.ok(identityWebMapper.toProfileWebResponse(user));
     }
 
     @PutMapping
@@ -56,9 +58,9 @@ public class ProfileController {
     public ResponseEntity<ProfileWebResponse> putUpdateProfile(
             @Valid @RequestBody PutUpdateProfileWebRequest request,
             @AuthenticationPrincipal AuthenticatedPrincipal principal) {
-        UserDto user = identityProfileService.updateProfile(
-            new UpdateProfileRequest(principal.userId(), request.displayName(), request.avatarUrl()));
-        return ResponseEntity.ok(toResponse(user));
+        User user = userProfileService.updateProfile(
+            new UpdateProfileCommand(principal.userId(), request.displayName(), request.avatarUrl()));
+        return ResponseEntity.ok(identityWebMapper.toProfileWebResponse(user));
     }
 
     @PutMapping("/password")
@@ -72,8 +74,8 @@ public class ProfileController {
     public ResponseEntity<Void> changePassword(
             @Valid @RequestBody ChangePasswordWebRequest request,
             @AuthenticationPrincipal AuthenticatedPrincipal principal) {
-        identityProfileService.changePassword(
-            new ChangePasswordRequest(principal.userId(), request.oldPassword(), request.newPassword()));
+        userProfileService.changePassword(
+            new ChangePasswordCommand(principal.userId(), request.oldPassword(), request.newPassword()));
         return ResponseEntity.ok().build();
     }
 
@@ -89,20 +91,7 @@ public class ProfileController {
             @AuthenticationPrincipal AuthenticatedPrincipal principal) {
 
         userService.softDeleteUser(principal.userId(), principal.userId());
-        
+
         return ResponseEntity.noContent().build();
     }
-
-    private ProfileWebResponse toResponse(UserDto user) {
-        return new ProfileWebResponse(
-            user.id(),
-            user.accountName(),
-            user.displayName(),
-            user.avatarUrl(),
-            user.lastLoginAt(),
-            user.createdAt(),
-            user.updatedAt()
-        );
-    }
 }
-

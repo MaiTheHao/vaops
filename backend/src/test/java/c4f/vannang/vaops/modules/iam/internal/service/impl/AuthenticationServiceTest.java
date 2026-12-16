@@ -16,6 +16,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -24,22 +25,28 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import c4f.vannang.vaops.core.env.AuthProperties;
 import c4f.vannang.vaops.modules.iam.internal.domain.RefreshToken;
+import c4f.vannang.vaops.modules.iam.internal.domain.User;
+import c4f.vannang.vaops.modules.iam.internal.domain.valueobject.AccountName;
+import c4f.vannang.vaops.modules.iam.internal.domain.valueobject.AvatarUrl;
+import c4f.vannang.vaops.modules.iam.internal.domain.valueobject.DisplayName;
+import c4f.vannang.vaops.modules.iam.internal.domain.valueobject.PasswordHash;
+import c4f.vannang.vaops.modules.iam.internal.dto.FindByIdCommand;
 import c4f.vannang.vaops.modules.iam.internal.dto.LoginCommand;
 import c4f.vannang.vaops.modules.iam.internal.dto.LoginCommandResult;
 import c4f.vannang.vaops.modules.iam.internal.dto.LogoutCommand;
 import c4f.vannang.vaops.modules.iam.internal.dto.LogoutCommandResult;
+import c4f.vannang.vaops.modules.iam.internal.dto.RecordSuccessfulLoginCommand;
 import c4f.vannang.vaops.modules.iam.internal.dto.RefreshTokenCommand;
 import c4f.vannang.vaops.modules.iam.internal.dto.RefreshTokenCommandResult;
 import c4f.vannang.vaops.modules.iam.internal.dto.RegisterCommand;
 import c4f.vannang.vaops.modules.iam.internal.dto.RegisterCommandResult;
+import c4f.vannang.vaops.modules.iam.internal.dto.RegisterUserCommand;
 import c4f.vannang.vaops.modules.iam.internal.repository.RefreshTokenQueryRepository;
 import c4f.vannang.vaops.modules.iam.internal.repository.RefreshTokenWriteRepository;
-import c4f.vannang.vaops.modules.iam.port.service.AuthorizationAPIService;
-import c4f.vannang.vaops.modules.iam.port.dto.FindByIdQuery;
-import c4f.vannang.vaops.modules.iam.port.dto.RecordSuccessfulLoginRequest;
-import c4f.vannang.vaops.modules.iam.port.dto.RegisterRequest;
-import c4f.vannang.vaops.modules.iam.port.dto.UserDto;
-import c4f.vannang.vaops.modules.iam.port.service.IdentityUserAPIService;
+import c4f.vannang.vaops.modules.iam.internal.service.PermissionService;
+import c4f.vannang.vaops.modules.iam.internal.service.RoleService;
+import c4f.vannang.vaops.modules.iam.internal.service.UserRoleService;
+import c4f.vannang.vaops.modules.iam.internal.service.UserService;
 import c4f.vannang.vaops.shared.enumeration.DeterministicHashAlgorithm;
 import c4f.vannang.vaops.shared.exception.AccountLockedException;
 import c4f.vannang.vaops.shared.exception.InternalServerException;
@@ -65,7 +72,16 @@ class AuthenticationServiceTest {
   private static final long REFRESH_EXPIRATION_MS = 3_600_000L;
 
   @Mock
-  private IdentityUserAPIService identityUserService;
+  private UserService userService;
+
+  @Mock
+  private UserRoleService userRoleService;
+
+  @Mock
+  private RoleService roleService;
+
+  @Mock
+  private PermissionService permissionService;
 
   @Mock
   private AccessTokenSpec accessTokenSpec;
@@ -85,16 +101,13 @@ class AuthenticationServiceTest {
   @Mock
   private DeterministicHashStrategyFactory deterministicHashStrategyFactory;
 
-  @Mock
-  private AuthorizationAPIService authorizationAPIService;
-
   @InjectMocks
   private AuthenticationServiceImpl authenticationService;
 
   @BeforeEach
   void setUp() {
-    lenient().when(authorizationAPIService.getRolesByUserId(any(UUID.class))).thenReturn(List.of());
-    lenient().when(authorizationAPIService.getPermissionsByUserId(any(UUID.class))).thenReturn(List.of());
+    lenient().when(roleService.getRolesByUserId(any(UUID.class))).thenReturn(List.of());
+    lenient().when(permissionService.getPermissionsByUserId(any(UUID.class))).thenReturn(List.of());
     lenient().when(authProperties.getRefreshGraceWindowSeconds()).thenReturn(30L);
   }
 
@@ -102,8 +115,17 @@ class AuthenticationServiceTest {
   // Helper methods
   // ---------------------------------------------------------------------
 
-  private UserDto userDto(UUID id, boolean active) {
-    return new UserDto(id, ACCOUNT_NAME, DISPLAY_NAME, AVATAR_URL, active, null, null, null);
+  private User user(UUID id, boolean active) {
+    User user = User.register(
+        new AccountName(ACCOUNT_NAME),
+        new PasswordHash("$argon2id$v=19$m=16384,t=2,p=1$hash"),
+        new DisplayName(DISPLAY_NAME),
+        new AvatarUrl(AVATAR_URL));
+    user.setId(id);
+    if (!active) {
+      user.deactivate();
+    }
+    return user;
   }
 
   private RefreshToken validRefreshToken(UUID userId) {
@@ -154,8 +176,8 @@ class AuthenticationServiceTest {
       // given
       RegisterCommand command = new RegisterCommand(ACCOUNT_NAME, PASSWORD, DISPLAY_NAME, AVATAR_URL);
       UUID userId = UUID.randomUUID();
-      UserDto registeredUser = userDto(userId, true);
-      when(identityUserService.register(any(RegisterRequest.class))).thenReturn(registeredUser);
+      User registeredUser = user(userId, true);
+      when(userService.register(any(RegisterUserCommand.class))).thenReturn(registeredUser);
 
       // when
       RegisterCommandResult result = authenticationService.register(command);
@@ -165,28 +187,28 @@ class AuthenticationServiceTest {
       assertThat(result.accountName()).isEqualTo(ACCOUNT_NAME);
       assertThat(result.displayName()).isEqualTo(DISPLAY_NAME);
       assertThat(result.avatarUrl()).isEqualTo(AVATAR_URL);
-      verify(authorizationAPIService).assignDefaultRoleToUser(any(UUID.class));
+      verify(userRoleService).assignDefaultRoleToUser(userId);
     }
 
     @Test
     void register_ShouldPropagateValidationException_WhenIdentityServiceThrowsValidationException() {
       // given
       RegisterCommand command = new RegisterCommand(ACCOUNT_NAME, PASSWORD, DISPLAY_NAME, AVATAR_URL);
-      when(identityUserService.register(any(RegisterRequest.class)))
+      when(userService.register(any(RegisterUserCommand.class)))
           .thenThrow(new ValidationException("Account name is invalid"));
 
       // when / then
       assertThatThrownBy(() -> authenticationService.register(command))
           .isInstanceOf(ValidationException.class)
           .hasMessage("Account name is invalid");
-      verify(authorizationAPIService, never()).assignDefaultRoleToUser(any());
+      verify(userRoleService, never()).assignDefaultRoleToUser(any());
     }
 
     @Test
     void register_ShouldPropagateResourceAlreadyExistsException_WhenAccountAlreadyExists() {
       // given
       RegisterCommand command = new RegisterCommand(ACCOUNT_NAME, PASSWORD, DISPLAY_NAME, AVATAR_URL);
-      when(identityUserService.register(any(RegisterRequest.class)))
+      when(userService.register(any(RegisterUserCommand.class)))
           .thenThrow(new ResourceAlreadyExistsException("Account already exists"));
 
       // when / then
@@ -199,8 +221,10 @@ class AuthenticationServiceTest {
     void register_ShouldPropagateResourceNotFoundException_WhenDefaultRoleIsMissing() {
       // given
       RegisterCommand command = new RegisterCommand(ACCOUNT_NAME, PASSWORD, DISPLAY_NAME, AVATAR_URL);
-      when(identityUserService.register(any(RegisterRequest.class)))
-          .thenThrow(new ResourceNotFoundException("Default role not found: USER"));
+      UUID userId = UUID.randomUUID();
+      when(userService.register(any(RegisterUserCommand.class))).thenReturn(user(userId, true));
+      doThrow(new ResourceNotFoundException("Default role not found: USER"))
+          .when(userRoleService).assignDefaultRoleToUser(userId);
 
       // when / then
       assertThatThrownBy(() -> authenticationService.register(command))
@@ -213,7 +237,7 @@ class AuthenticationServiceTest {
       // given
       RegisterCommand command = new RegisterCommand(ACCOUNT_NAME, PASSWORD, DISPLAY_NAME, AVATAR_URL);
       IllegalStateException rootCause = new IllegalStateException("boom");
-      when(identityUserService.register(any(RegisterRequest.class)))
+      when(userService.register(any(RegisterUserCommand.class)))
           .thenThrow(rootCause);
 
       // when / then
@@ -236,9 +260,10 @@ class AuthenticationServiceTest {
       // given
       LoginCommand command = new LoginCommand(ACCOUNT_NAME, PASSWORD);
       UUID userId = UUID.randomUUID();
-      UserDto user = userDto(userId, true);
-      when(identityUserService.verifyCredentials(ACCOUNT_NAME, PASSWORD)).thenReturn(user);
-      when(accessTokenSpec.generate(new AccessTokenClaims(userId, ACCOUNT_NAME)))
+      User user = user(userId, true);
+      when(userService.verifyCredentials(any(), org.mockito.ArgumentMatchers.eq(PASSWORD)))
+          .thenReturn(user);
+      when(accessTokenSpec.generate(new AccessTokenClaims(userId, ACCOUNT_NAME, List.of(), List.of())))
           .thenReturn("access-token");
       when(refreshTokenSpec.generate(new RefreshTokenClaims(userId))).thenReturn("refresh-token");
       stubHashStrategy();
@@ -251,14 +276,14 @@ class AuthenticationServiceTest {
       assertThat(result.accessToken()).isEqualTo("access-token");
       assertThat(result.refreshToken()).isEqualTo("refresh-token");
       verify(refreshTokenWriteRepository).save(any(RefreshToken.class));
-      verify(identityUserService).recordSuccessfulLogin(new RecordSuccessfulLoginRequest(userId));
+      verify(userService).recordSuccessfulLogin(new RecordSuccessfulLoginCommand(userId));
     }
 
     @Test
     void login_ShouldThrowUnauthenticatedException_WhenPasswordDoesNotMatch() {
       // given
       LoginCommand command = new LoginCommand(ACCOUNT_NAME, "wrong-password");
-      when(identityUserService.verifyCredentials(ACCOUNT_NAME, "wrong-password"))
+      when(userService.verifyCredentials(any(), org.mockito.ArgumentMatchers.eq("wrong-password")))
           .thenThrow(new UnauthenticatedException("Invalid credentials"));
 
       // when / then
@@ -271,7 +296,7 @@ class AuthenticationServiceTest {
     void login_ShouldThrowAccountLockedException_WhenAccountIsLocked() {
       // given
       LoginCommand command = new LoginCommand(ACCOUNT_NAME, PASSWORD);
-      when(identityUserService.verifyCredentials(ACCOUNT_NAME, PASSWORD))
+      when(userService.verifyCredentials(any(), org.mockito.ArgumentMatchers.eq(PASSWORD)))
           .thenThrow(new AccountLockedException("Account is locked"));
 
       // when / then
@@ -284,7 +309,7 @@ class AuthenticationServiceTest {
     void login_ShouldThrowUnauthenticatedException_WhenAccountIsInactive() {
       // given
       LoginCommand command = new LoginCommand(ACCOUNT_NAME, PASSWORD);
-      when(identityUserService.verifyCredentials(ACCOUNT_NAME, PASSWORD))
+      when(userService.verifyCredentials(any(), org.mockito.ArgumentMatchers.eq(PASSWORD)))
           .thenThrow(new UnauthenticatedException("Invalid credentials"));
 
       // when / then
@@ -297,7 +322,7 @@ class AuthenticationServiceTest {
     void login_ShouldWrapUnexpectedExceptionInInternalServerException_WhenIdentityServiceThrowsRuntimeException() {
       // given
       LoginCommand command = new LoginCommand(ACCOUNT_NAME, PASSWORD);
-      when(identityUserService.verifyCredentials(ACCOUNT_NAME, PASSWORD))
+      when(userService.verifyCredentials(any(), org.mockito.ArgumentMatchers.eq(PASSWORD)))
           .thenThrow(new IllegalStateException("boom"));
 
       // when / then
@@ -310,7 +335,7 @@ class AuthenticationServiceTest {
     void login_ShouldThrowUniformUnauthenticatedException_ForAllFailureCases() {
       // given
       LoginCommand command = new LoginCommand(ACCOUNT_NAME, PASSWORD);
-      when(identityUserService.verifyCredentials(ACCOUNT_NAME, PASSWORD))
+      when(userService.verifyCredentials(any(), org.mockito.ArgumentMatchers.eq(PASSWORD)))
           .thenThrow(new UnauthenticatedException("Invalid credentials"));
 
       // when / then
@@ -336,9 +361,9 @@ class AuthenticationServiceTest {
       stubHashStrategy();
       RefreshToken storedToken = validRefreshToken(userId);
       when(refreshTokenQueryRepository.findByTokenHash(TOKEN_HASH)).thenReturn(Optional.of(storedToken));
-      UserDto user = userDto(userId, true);
-      when(identityUserService.getUserById(new FindByIdQuery(userId))).thenReturn(Optional.of(user));
-      when(accessTokenSpec.generate(new AccessTokenClaims(userId, ACCOUNT_NAME)))
+      User user = user(userId, true);
+      when(userService.findUserById(new FindByIdCommand(userId))).thenReturn(Optional.of(user));
+      when(accessTokenSpec.generate(new AccessTokenClaims(userId, ACCOUNT_NAME, List.of(), List.of())))
           .thenReturn("new-access-token");
       when(refreshTokenSpec.generate(new RefreshTokenClaims(userId))).thenReturn("new-refresh-token");
       stubRefreshExpiration();
@@ -439,7 +464,7 @@ class AuthenticationServiceTest {
       stubHashStrategy();
       RefreshToken storedToken = validRefreshToken(userId);
       when(refreshTokenQueryRepository.findByTokenHash(TOKEN_HASH)).thenReturn(Optional.of(storedToken));
-      when(identityUserService.getUserById(new FindByIdQuery(userId))).thenReturn(Optional.empty());
+      when(userService.findUserById(new FindByIdCommand(userId))).thenReturn(Optional.empty());
 
       // when / then
       assertThatThrownBy(() -> authenticationService.refreshToken(command))
@@ -456,8 +481,8 @@ class AuthenticationServiceTest {
       stubHashStrategy();
       RefreshToken storedToken = validRefreshToken(userId);
       when(refreshTokenQueryRepository.findByTokenHash(TOKEN_HASH)).thenReturn(Optional.of(storedToken));
-      UserDto user = userDto(userId, false);
-      when(identityUserService.getUserById(new FindByIdQuery(userId))).thenReturn(Optional.of(user));
+      User user = user(userId, false);
+      when(userService.findUserById(new FindByIdCommand(userId))).thenReturn(Optional.of(user));
 
       // when / then
       assertThatThrownBy(() -> authenticationService.refreshToken(command))

@@ -1,9 +1,7 @@
-package c4f.vannang.vaops.modules.iam.port.util;
+package c4f.vannang.vaops.modules.iam.internal.util;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-
-import c4f.vannang.vaops.modules.iam.port.dto.PermissionDto;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -28,21 +26,6 @@ class PermissionUtilsTest {
     // Special non-alphanumeric characters
     assertEquals("USER-PROFILE:READ_ALL", PermissionUtils.format("user-profile", "read_all"));
     assertEquals("USER@DOMAIN:ACTION#1", PermissionUtils.format("user@domain", "action#1"));
-  }
-
-  @Test
-  @DisplayName("Should format PermissionDto into RESOURCE:ACTION string")
-  void testFormatDto() {
-    PermissionDto dto = new PermissionDto("ROLE", "CREATE", "Create role");
-    assertEquals("ROLE:CREATE", PermissionUtils.format(dto));
-    assertEquals("", PermissionUtils.format(null));
-
-    // Dto with empty/blank resource or action
-    PermissionDto emptyResourceDto = new PermissionDto("", "CREATE", "Create role");
-    assertEquals(":CREATE", PermissionUtils.format(emptyResourceDto));
-
-    PermissionDto emptyActionDto = new PermissionDto("ROLE", "  ", "Create role");
-    assertEquals("ROLE:", PermissionUtils.format(emptyActionDto));
   }
 
   @Test

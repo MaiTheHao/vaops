@@ -1,6 +1,4 @@
-package c4f.vannang.vaops.modules.iam.port.util;
-
-import c4f.vannang.vaops.modules.iam.port.dto.PermissionDto;
+package c4f.vannang.vaops.modules.iam.internal.util;
 
 public final class PermissionUtils {
 
@@ -13,13 +11,6 @@ public final class PermissionUtils {
       return "";
     }
     return resource.strip().toUpperCase() + DELIMITER + action.strip().toUpperCase();
-  }
-
-  public static String format(PermissionDto permissionDto) {
-    if (permissionDto == null) {
-      return "";
-    }
-    return format(permissionDto.resource(), permissionDto.action());
   }
 
   public static String[] parse(String permissionString) {
