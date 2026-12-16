@@ -1,4 +1,4 @@
-package c4f.vannang.vaops.modules.iam.infrastructure.web.dto.response;
+package c4f.vannang.vaops.modules.iam.infrastructure.web.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;

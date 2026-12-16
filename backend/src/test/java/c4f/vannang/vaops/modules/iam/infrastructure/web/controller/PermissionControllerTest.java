@@ -1,7 +1,8 @@
 package c4f.vannang.vaops.modules.iam.infrastructure.web.controller;
 
-import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.request.CreatePermissionWebRequestDto;
-import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.response.PermissionWebResponseDto;
+import c4f.vannang.vaops.core.web.filter.AuthenticationFilter;
+import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.CreatePermissionWebRequestDto;
+import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.PermissionWebResponseDto;
 import c4f.vannang.vaops.modules.iam.infrastructure.web.mapper.AuthorizationWebMapper;
 import c4f.vannang.vaops.modules.iam.internal.domain.Permission;
 import c4f.vannang.vaops.modules.iam.internal.domain.valueobject.PermissionAction;
@@ -9,8 +10,6 @@ import c4f.vannang.vaops.modules.iam.internal.domain.valueobject.PermissionDescr
 import c4f.vannang.vaops.modules.iam.internal.domain.valueobject.PermissionResource;
 import c4f.vannang.vaops.modules.iam.internal.dto.CreatePermissionCommand;
 import c4f.vannang.vaops.modules.iam.internal.service.PermissionService;
-import c4f.vannang.vaops.modules.iam.port.service.IdentityUserAPIService;
-import c4f.vannang.vaops.shared.feature.token.AccessTokenSpec;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Instant;
 import java.util.UUID;
@@ -52,10 +51,7 @@ class PermissionControllerTest {
   private AuthorizationWebMapper mapper;
 
   @MockitoBean
-  private AccessTokenSpec accessTokenSpec;
-
-  @MockitoBean
-  private IdentityUserAPIService identityUserService;
+  private AuthenticationFilter authenticationFilter;
 
   private final UUID permissionId = UUID.randomUUID();
 

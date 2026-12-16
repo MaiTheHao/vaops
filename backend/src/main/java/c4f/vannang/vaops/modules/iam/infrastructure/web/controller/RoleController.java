@@ -17,11 +17,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.request.AssignPermissionsRequestDto;
-import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.request.CreateRoleWebRequestDto;
-import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.request.RevokePermissionsRequestDto;
-import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.request.UpdateRoleWebRequestDto;
-import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.response.RoleWebResponseDto;
+import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.AssignPermissionsRequestDto;
+import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.CreateRoleWebRequestDto;
+import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.RevokePermissionsRequestDto;
+import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.UpdateRoleWebRequestDto;
+import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.RoleWebResponseDto;
 import c4f.vannang.vaops.modules.iam.infrastructure.web.mapper.AuthorizationWebMapper;
 import c4f.vannang.vaops.modules.iam.internal.dto.RoleSearchCriteria;
 import c4f.vannang.vaops.modules.iam.internal.service.RoleService;

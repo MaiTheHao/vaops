@@ -1,15 +1,15 @@
 package c4f.vannang.vaops.modules.iam.infrastructure.web.mapper;
 
-import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.request.AssignPermissionsRequestDto;
-import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.request.AssignRolesToUserWebRequestDto;
-import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.request.CreatePermissionWebRequestDto;
-import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.request.CreateRoleWebRequestDto;
-import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.request.RevokePermissionsRequestDto;
-import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.request.RevokeRoleFromUserWebRequestDto;
-import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.request.UpdatePermissionWebRequestDto;
-import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.request.UpdateRoleWebRequestDto;
-import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.response.PermissionWebResponseDto;
-import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.response.RoleWebResponseDto;
+import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.AssignPermissionsRequestDto;
+import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.AssignRolesToUserWebRequestDto;
+import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.CreatePermissionWebRequestDto;
+import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.CreateRoleWebRequestDto;
+import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.RevokePermissionsRequestDto;
+import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.RevokeRoleFromUserWebRequestDto;
+import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.UpdatePermissionWebRequestDto;
+import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.UpdateRoleWebRequestDto;
+import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.PermissionWebResponseDto;
+import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.RoleWebResponseDto;
 import c4f.vannang.vaops.modules.iam.internal.domain.Permission;
 import c4f.vannang.vaops.modules.iam.internal.domain.Role;
 import c4f.vannang.vaops.modules.iam.internal.domain.RolePermission;

@@ -1,8 +1,8 @@
 package c4f.vannang.vaops.modules.iam.infrastructure.web.mapper;
 
-import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.request.CreateRoleWebRequestDto;
-import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.response.PermissionWebResponseDto;
-import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.response.RoleWebResponseDto;
+import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.CreateRoleWebRequestDto;
+import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.PermissionWebResponseDto;
+import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.RoleWebResponseDto;
 import c4f.vannang.vaops.modules.iam.internal.domain.Permission;
 import c4f.vannang.vaops.modules.iam.internal.domain.Role;
 import c4f.vannang.vaops.modules.iam.internal.domain.valueobject.PermissionAction;

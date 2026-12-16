@@ -18,9 +18,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.request.CreatePermissionWebRequestDto;
-import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.request.UpdatePermissionWebRequestDto;
-import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.response.PermissionWebResponseDto;
+import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.CreatePermissionWebRequestDto;
+import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.UpdatePermissionWebRequestDto;
+import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.PermissionWebResponseDto;
 import c4f.vannang.vaops.modules.iam.infrastructure.web.mapper.AuthorizationWebMapper;
 import c4f.vannang.vaops.modules.iam.internal.dto.PermissionSearchCriteria;
 import c4f.vannang.vaops.modules.iam.internal.service.PermissionService;

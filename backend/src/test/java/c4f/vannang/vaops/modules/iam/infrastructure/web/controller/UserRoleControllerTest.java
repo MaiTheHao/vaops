@@ -1,13 +1,12 @@
 package c4f.vannang.vaops.modules.iam.infrastructure.web.controller;
 
-import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.request.AssignRolesToUserWebRequestDto;
-import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.request.RevokeRoleFromUserWebRequestDto;
+import c4f.vannang.vaops.core.web.filter.AuthenticationFilter;
+import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.AssignRolesToUserWebRequestDto;
+import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.RevokeRoleFromUserWebRequestDto;
 import c4f.vannang.vaops.modules.iam.infrastructure.web.mapper.AuthorizationWebMapper;
 import c4f.vannang.vaops.modules.iam.internal.dto.AssignRolesToUserCommand;
 import c4f.vannang.vaops.modules.iam.internal.dto.RevokeRoleFromUserCommand;
 import c4f.vannang.vaops.modules.iam.internal.service.UserRoleService;
-import c4f.vannang.vaops.modules.iam.port.service.IdentityUserAPIService;
-import c4f.vannang.vaops.shared.feature.token.AccessTokenSpec;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.Set;
 import java.util.UUID;
@@ -45,10 +44,7 @@ class UserRoleControllerTest {
   private AuthorizationWebMapper mapper;
 
   @MockitoBean
-  private AccessTokenSpec accessTokenSpec;
-
-  @MockitoBean
-  private IdentityUserAPIService identityUserService;
+  private AuthenticationFilter authenticationFilter;
 
   private final UUID userId = UUID.randomUUID();
   private final Set<UUID> roleIds = Set.of(UUID.randomUUID());

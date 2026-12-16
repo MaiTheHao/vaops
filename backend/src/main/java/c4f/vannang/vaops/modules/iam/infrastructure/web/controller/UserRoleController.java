@@ -11,8 +11,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.request.AssignRolesToUserWebRequestDto;
-import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.request.RevokeRoleFromUserWebRequestDto;
+import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.AssignRolesToUserWebRequestDto;
+import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.RevokeRoleFromUserWebRequestDto;
 import c4f.vannang.vaops.modules.iam.infrastructure.web.mapper.AuthorizationWebMapper;
 import c4f.vannang.vaops.modules.iam.internal.service.UserRoleService;
 import io.swagger.v3.oas.annotations.Operation;

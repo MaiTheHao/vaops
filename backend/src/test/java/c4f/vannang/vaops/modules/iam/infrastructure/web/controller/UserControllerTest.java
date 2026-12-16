@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import c4f.vannang.vaops.core.web.filter.AuthenticationFilter;
 import c4f.vannang.vaops.modules.iam.infrastructure.web.dto.UserWebResponseDto;
 import c4f.vannang.vaops.modules.iam.infrastructure.web.mapper.IdentityWebMapper;
 import c4f.vannang.vaops.modules.iam.internal.domain.User;
@@ -19,9 +20,7 @@ import c4f.vannang.vaops.modules.iam.internal.domain.valueobject.AccountName;
 import c4f.vannang.vaops.modules.iam.internal.domain.valueobject.PasswordHash;
 import c4f.vannang.vaops.modules.iam.internal.dto.ToggleUserStatusCommand;
 import c4f.vannang.vaops.modules.iam.internal.service.UserService;
-import c4f.vannang.vaops.modules.iam.port.service.IdentityUserAPIService;
 import c4f.vannang.vaops.shared.dto.PageResponse;
-import c4f.vannang.vaops.shared.feature.token.AccessTokenSpec;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -51,10 +50,7 @@ class UserControllerTest {
   private IdentityWebMapper mapper;
 
   @MockitoBean
-  private AccessTokenSpec accessTokenSpec;
-
-  @MockitoBean
-  private IdentityUserAPIService identityUserService;
+  private AuthenticationFilter authenticationFilter;
 
   private UUID userId;
   private User user;
