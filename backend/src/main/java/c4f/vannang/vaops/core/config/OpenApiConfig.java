@@ -1,6 +1,6 @@
 package c4f.vannang.vaops.core.config;
 
-import c4f.vannang.vaops.core.constant.AuthConstant;
+import c4f.vannang.vaops.shared.feature.token.AuthConstant;
 import c4f.vannang.vaops.shared.enumeration.ErrorCode;
 import c4f.vannang.vaops.shared.exception.ErrorResponse;
 import io.swagger.v3.core.converter.ModelConverters;

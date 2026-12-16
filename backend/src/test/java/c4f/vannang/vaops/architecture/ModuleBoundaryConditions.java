@@ -7,20 +7,20 @@ import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 
 /**
- * Module-agnostic conditions for the {@code modules.<name>.<layer>} layout. They work for every
- * module under {@code c4f.vannang.vaops.modules}, not just the current IAM module.
+ * Module-agnostic conditions for the {@code module.<name>.<layer>} layout. They work for every
+ * module under {@code c4f.vannang.vaops.module}, not just the current IAM module.
  *
  * <p>Uses direct type dependencies (fields, parameters, return types, generic arguments, ...) and
  * not only bytecode accesses, so a field/parameter referencing a forbidden package is caught too.
  */
 final class ModuleBoundaryConditions {
 
-  private static final String MODULES_PREFIX = "c4f.vannang.vaops.modules.";
+  private static final String MODULES_PREFIX = "c4f.vannang.vaops.module.";
 
   private ModuleBoundaryConditions() {}
 
   /**
-   * A class in {@code modules.<name>.internal} must not depend on its own module's {@code port} or
+   * A class in {@code module.<name>.internal} must not depend on its own module's {@code port} or
    * {@code infrastructure}, except that classes in {@code internal.mapper} may depend on their own
    * module's outer DTOs ({@code port..dto..} and {@code infrastructure..dto..}). Cross-module
    * dependencies on another module's port are allowed.
@@ -62,7 +62,7 @@ final class ModuleBoundaryConditions {
   }
 
   /**
-   * A class in {@code modules.<name>.internal.mapper} may only cross its module boundary to depend
+   * A class in {@code module.<name>.internal.mapper} may only cross its module boundary to depend
    * on its own module's outer DTOs ({@code port..dto..} / {@code infrastructure..dto..}).
    */
   static ArchCondition<JavaClass> mapperMayOnlyDependOnOwnOuterDtos() {
@@ -98,7 +98,7 @@ final class ModuleBoundaryConditions {
     };
   }
 
-  /** A class in {@code modules.<name>.infrastructure} must not depend on its own module port. */
+  /** A class in {@code module.<name>.infrastructure} must not depend on its own module port. */
   static ArchCondition<JavaClass> notDependOnOwnModulePort() {
     return new ArchCondition<>("not depend on its own module's port") {
       @Override
@@ -129,7 +129,7 @@ final class ModuleBoundaryConditions {
   }
 
   /**
-   * Classes in {@code modules.<name>.internal} or {@code modules.<name>.infrastructure} are private
+   * Classes in {@code module.<name>.internal} or {@code module.<name>.infrastructure} are private
    * to that module: any dependency coming from another module (or from core/shared) is a boundary
    * violation.
    */
@@ -176,7 +176,7 @@ final class ModuleBoundaryConditions {
     return ("." + packageName + ".").contains(".dto.");
   }
 
-  /** Returns the module segment of {@code modules.<name>...}, or {@code null} if not in a module. */
+  /** Returns the module segment of {@code module.<name>...}, or {@code null} if not in a module. */
   private static String moduleName(String packageName) {
     if (packageName == null || !packageName.startsWith(MODULES_PREFIX)) {
       return null;

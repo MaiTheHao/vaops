@@ -10,21 +10,21 @@ import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 
 /**
- * Module rules for every {@code c4f.vannang.vaops.modules.<name>} package. The rules are
+ * Module rules for every {@code c4f.vannang.vaops.module.<name>} package. The rules are
  * deliberately module-agnostic: adding a new module automatically opts it in.
  *
  * <p>Expected layout per module:
  *
  * <pre>
- * modules/&lt;name&gt;/port            public API (DTOs, API services)
- * modules/&lt;name&gt;/internal        domain, use cases, repositories (private)
- * modules/&lt;name&gt;/infrastructure  web adapters, persistence adapters
+ * module/&lt;name&gt;/port            public API (DTOs, API services)
+ * module/&lt;name&gt;/internal        domain, use cases, repositories (private)
+ * module/&lt;name&gt;/infrastructure  web adapters, persistence adapters
  * </pre>
  */
 @AnalyzeClasses(packages = "c4f.vannang.vaops", importOptions = DoNotIncludeTests.class)
 class ModuleArchitectureTest {
 
-  private static final String MODULES = "c4f.vannang.vaops.modules.";
+  private static final String MODULES = "c4f.vannang.vaops.module.";
   private static final String ANY_INTERNAL = MODULES + "*.internal..";
   private static final String ANY_PORT = MODULES + "*.port..";
   private static final String ANY_INFRASTRUCTURE = MODULES + "*.infrastructure..";
@@ -92,31 +92,33 @@ class ModuleArchitectureTest {
           .resideInAPackage(ANY_INFRASTRUCTURE)
           .should(ModuleBoundaryConditions.onlyAccessedWithinOwnModule());
 
-  /** 4. Shared building blocks must stay independent of every business module. */
+  /** 4. Shared building blocks must stay independent of core and every business module. */
   @ArchTest
-  static final ArchRule shared_must_not_depend_on_modules =
+  static final ArchRule shared_must_not_depend_on_core_or_modules =
       noClasses()
           .that()
           .resideInAPackage("c4f.vannang.vaops.shared..")
           .should()
           .dependOnClassesThat()
-          .resideInAPackage("c4f.vannang.vaops.modules..");
+          .resideInAnyPackage("c4f.vannang.vaops.core..", "c4f.vannang.vaops.module..");
 
-  /**
-   * 5. Cross-cutting core may depend on a module's public port, but never on its internal or
-   * infrastructure packages.
-   */
+  /** 5. Cross-cutting core must never depend on any business module. */
   @ArchTest
-  static final ArchRule core_may_only_depend_on_module_port =
+  static final ArchRule core_must_not_depend_on_modules =
       noClasses()
           .that()
           .resideInAPackage("c4f.vannang.vaops.core..")
           .should()
           .dependOnClassesThat()
-          .resideInAnyPackage(ANY_INTERNAL, ANY_INFRASTRUCTURE);
+          .resideInAPackage("c4f.vannang.vaops.module..");
 
   /** 6. No cycles between modules, nor between the port/internal/infrastructure slices of a module. */
   @ArchTest
   static final ArchRule module_slices_must_be_free_of_cycles =
       slices().matching(MODULES + "(*).(*)..").should().beFreeOfCycles();
+
+  /** 7. No cycles between the top-level module, core, and shared slices. */
+  @ArchTest
+  static final ArchRule root_slices_must_be_free_of_cycles =
+      slices().matching("c4f.vannang.vaops.(*)..").should().beFreeOfCycles();
 }
