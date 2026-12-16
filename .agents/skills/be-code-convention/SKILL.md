@@ -24,7 +24,7 @@ Match surrounding code first. Apply rules only to code you touch. Keep diffs min
 
 ## Architecture
 
-Hexagonal + modular monolith. Modules: `authentication`, `identity`, `authorization`. Shared kernel: `core`, `shared`.
+Hexagonal + modular monolith. Modules: `iam`. Shared kernel: `core`, `shared`.
 
 ```
 other modules ──► port ───────────┐
@@ -38,9 +38,8 @@ HTTP / external ► infrastructure ─┘
 - `port` and `infrastructure` are peers: they never import each other.
 - **Mapper exception (monolith trade-off):** `internal/mapper` may import its own module's outer DTO types (`port/dto`, `infrastructure/**/dto`) to convert them to internal types and map results back. Mappers only, DTO types only. Never outer services, impls or controllers. Mapping may live in `internal/mapper` or in the outer layer's `mapper`; follow the neighbouring code.
 - Other modules call a module through its `*.port.*` only. Never touch foreign `internal` or `infrastructure`.
-- Module deps: `authentication → identity.port, authorization.port`; `core → identity.port`. `identity`, `authorization`, `shared` import no module. No cycles. `authentication` has no `port/`.
-- Not enforced by tests: review it. Check with `rg -n '^import c4f\.vannang\.vaops\.modules'` and `rg -n 'modules\.<m>\.(port|infrastructure)' <m>/internal --glob '!**/mapper/**'` (must be empty).
-- Legacy drift, never copy, fix when touched: `ProfileController → port.service` (call `internal.service` instead).
+- Module deps: `other modules → iam.port`, `core → iam.port`. `iam`, `shared` import no module. No cycles.
+- Boundary is enforced by `ModuleArchitectureTest`/`ModuleBoundaryConditions`; still review manually with `rg -n '^import c4f\.vannang\.vaops\.modules'` and `rg -n 'modules\.iam\.(port|infrastructure)' iam/internal --glob '!**/mapper/**'` (must be empty).
 
 ## Rules
 
