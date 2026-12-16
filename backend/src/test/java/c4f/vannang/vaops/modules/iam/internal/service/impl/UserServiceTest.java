@@ -8,9 +8,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import static org.mockito.ArgumentMatchers.argThat;
-import org.mockito.InjectMocks;
+import static org.mockito.ArgumentMatchers.eq;
 import org.mockito.Mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -36,8 +38,13 @@ import c4f.vannang.vaops.shared.exception.UnauthenticatedException;
 @ExtendWith(MockitoExtension.class)
 class UserServiceTest {
 
-    private static final String DUMMY_HASH
+    private static final String DUMMY_RAW_PASSWORD = "vaops-timing-dummy-password";
+    private static final String DUMMY_ARGON2_HASH
+            = "{argon2}$argon2id$v=19$m=16384,t=2,p=1$ZHVtbXlzYWx0$ZHVtbXloYXNo";
+    private static final String LEGACY_BCRYPT_HASH
             = "$2a$10$7EqJtq98hPqEX7fNZaFWoOhi8Lh5W4YN8V8k9w9V3d5zP2Vx1bG0y";
+    private static final String REHASHED_ARGON2_HASH
+            = "{argon2}$argon2id$v=19$m=16384,t=2,p=1$cmVoYXNoc2FsdA$cmVoYXNoZWQ";
 
     @Mock
     private UserQueryRepository userQueryRepository;
@@ -46,7 +53,6 @@ class UserServiceTest {
     @Mock
     private PasswordEncoder passwordEncoder;
 
-    @InjectMocks
     private UserServiceImpl userService;
 
     private UUID userId;
@@ -54,6 +60,8 @@ class UserServiceTest {
 
     @BeforeEach
     void setUp() {
+        when(passwordEncoder.encode(DUMMY_RAW_PASSWORD)).thenReturn(DUMMY_ARGON2_HASH);
+        userService = new UserServiceImpl(userQueryRepository, userWriteRepository, passwordEncoder);
         userId = UUID.randomUUID();
         user = User.register(
                 new AccountName("john_doe"),
@@ -230,17 +238,36 @@ class UserServiceTest {
     }
 
     @Test
-    void verifyCredentials_ShouldThrowUnauthenticatedException_WhenUserNotFound() {
-        // given
-        when(userQueryRepository.findByAccountName(new AccountName("john_doe"))).thenReturn(Optional.empty());
+    void verifyCredentials_UsesDummyArgon2HashOnUserNotFound_andNoRehashOnWrongPassword() {
+        // given: user not found
+        when(userQueryRepository.findByAccountName(new AccountName("missing_user")))
+                .thenReturn(Optional.empty());
 
         // when / then
         assertThatThrownBy(() -> userService.verifyCredentials(
-                new FindByAccountNameCommand("john_doe"), "Pass123!"))
+                new FindByAccountNameCommand("missing_user"), "Pass123!"))
                 .isInstanceOf(UnauthenticatedException.class)
                 .hasMessage("Invalid credentials");
 
-        verify(passwordEncoder).matches("Pass123!", DUMMY_HASH);
+        ArgumentCaptor<String> dummyHashCaptor = ArgumentCaptor.forClass(String.class);
+        verify(passwordEncoder).matches(eq("Pass123!"), dummyHashCaptor.capture());
+        assertThat(dummyHashCaptor.getValue()).startsWith("{argon2}$argon2id$");
+
+        // given: wrong password for existing user
+        when(userQueryRepository.findByAccountName(new AccountName("john_doe")))
+                .thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("wrong-password", "encoded_pass")).thenReturn(false);
+
+        // when / then
+        assertThatThrownBy(() -> userService.verifyCredentials(
+                new FindByAccountNameCommand("john_doe"), "wrong-password"))
+                .isInstanceOf(UnauthenticatedException.class)
+                .hasMessage("Invalid credentials");
+
+        verify(userWriteRepository).save(user);
+        assertThat(user.getFailedLoginCount()).isEqualTo(1);
+        verify(passwordEncoder, never()).encode("wrong-password");
+        verify(passwordEncoder, never()).upgradeEncoding("encoded_pass");
     }
 
     @Test
@@ -289,5 +316,30 @@ class UserServiceTest {
 
         // then
         assertThat(result).isSameAs(user);
+    }
+
+    @Test
+    void verifyCredentials_RehashesLegacyHashOnSuccessfulLogin() {
+        // given
+        user = User.register(
+                new AccountName("john_doe"),
+                new PasswordHash(LEGACY_BCRYPT_HASH),
+                null,
+                null
+        );
+        when(userQueryRepository.findByAccountName(new AccountName("john_doe")))
+                .thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("Pass123!", LEGACY_BCRYPT_HASH)).thenReturn(true);
+        when(passwordEncoder.upgradeEncoding(LEGACY_BCRYPT_HASH)).thenReturn(true);
+        when(passwordEncoder.encode("Pass123!")).thenReturn(REHASHED_ARGON2_HASH);
+
+        // when
+        User result = userService.verifyCredentials(new FindByAccountNameCommand("john_doe"), "Pass123!");
+
+        // then
+        assertThat(result).isSameAs(user);
+        verify(userWriteRepository).save(user);
+        assertThat(user.getPasswordHash().value()).startsWith("{argon2}$argon2id$");
+        assertThat(user.getPasswordHash().value()).isEqualTo(REHASHED_ARGON2_HASH);
     }
 }

@@ -33,19 +33,26 @@ import c4f.vannang.vaops.shared.exception.ResourceAlreadyExistsException;
 import c4f.vannang.vaops.shared.exception.ResourceNotFoundException;
 import c4f.vannang.vaops.shared.exception.UnauthenticatedException;
 import c4f.vannang.vaops.shared.exception.ValidationException;
-import lombok.RequiredArgsConstructor;
 
 @Service
-@RequiredArgsConstructor
 @Transactional
 class UserServiceImpl implements UserService {
 
     private final UserQueryRepository userQueryRepository;
     private final UserWriteRepository userWriteRepository;
     private final PasswordEncoder passwordEncoder;
+    private final String dummyHash;
 
-    // Prevent timing attacks when account does not exist
-    private static final String DUMMY_HASH = "$2a$10$7EqJtq98hPqEX7fNZaFWoOhi8Lh5W4YN8V8k9w9V3d5zP2Vx1bG0y";
+    UserServiceImpl(
+            UserQueryRepository userQueryRepository,
+            UserWriteRepository userWriteRepository,
+            PasswordEncoder passwordEncoder) {
+        this.userQueryRepository = userQueryRepository;
+        this.userWriteRepository = userWriteRepository;
+        this.passwordEncoder = passwordEncoder;
+        // Prevent timing attacks when account does not exist
+        this.dummyHash = passwordEncoder.encode("vaops-timing-dummy-password");
+    }
 
     @Override
     public User register(RegisterUserCommand dto) {
@@ -102,7 +109,7 @@ class UserServiceImpl implements UserService {
 
         // Đảm bảo kể cả khi người dùng không tồn tại, thời gian phản hồi vẫn giống nhau để tránh hacker lợi dụng timing attack
         if (maybeUser.isEmpty()) {
-            passwordEncoder.matches(rawPassword, DUMMY_HASH);
+            passwordEncoder.matches(rawPassword, dummyHash);
             throw new UnauthenticatedException("Invalid credentials");
         }
 
@@ -121,6 +128,10 @@ class UserServiceImpl implements UserService {
             user.recordFailedLogin();
             userWriteRepository.save(user);
             throw new UnauthenticatedException("Invalid credentials");
+        }
+        if (passwordEncoder.upgradeEncoding(user.getPasswordHash().value())) {
+            user.changePassword(new PasswordHash(passwordEncoder.encode(rawPassword)));
+            userWriteRepository.save(user);
         }
         return user;
     }
