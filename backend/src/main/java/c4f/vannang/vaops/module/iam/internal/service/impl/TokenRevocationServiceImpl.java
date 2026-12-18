@@ -30,7 +30,7 @@ class TokenRevocationServiceImpl
   @Override
   @Transactional(readOnly = true)
   public boolean isRevoked(String jti) {
-    return revokedAccessTokenQueryRepository.findByJti(jti).isPresent();
+    return revokedAccessTokenQueryRepository.existsByJti(jti);
   }
 
   @Override

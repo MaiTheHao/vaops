@@ -103,7 +103,7 @@ class AuthenticationServiceTest {
   private RefreshTokenWriteRepository refreshTokenWriteRepository;
 
   @Mock
-  private AccessTokenDenylist denylist;
+  private AccessTokenDenylist accessTokenDenylist;
 
   @Mock
   private DeterministicHashStrategyFactory deterministicHashStrategyFactory;
@@ -570,7 +570,7 @@ class AuthenticationServiceTest {
 
       // then
       assertThat(result.success()).isTrue();
-      verify(denylist).revoke(jti, userId, expiresAt);
+      verify(accessTokenDenylist).revoke(jti, userId, expiresAt);
     }
 
     @Test
@@ -586,7 +586,7 @@ class AuthenticationServiceTest {
 
       // then
       assertThat(result.success()).isFalse();
-      verify(denylist, never()).revoke(any(), any(), any());
+      verify(accessTokenDenylist, never()).revoke(any(), any(), any());
     }
 
     @Test
@@ -605,9 +605,25 @@ class AuthenticationServiceTest {
 
       // then
       assertThat(result.success()).isTrue();
-      verify(denylist, never()).revoke(any(), any(), any());
+      verify(accessTokenDenylist, never()).revoke(any(), any(), any());
       assertThat(storedToken.isRevoked()).isTrue();
       verify(refreshTokenWriteRepository).save(storedToken);
+    }
+
+    @Test
+    void logout_ShouldReturnFalse_WhenAccessTokenHasNoJtiAndNoRefreshToken() {
+      // given
+      UUID userId = UUID.randomUUID();
+      AccessTokenClaims claims = new AccessTokenClaims(userId, ACCOUNT_NAME, List.of(), List.of());
+      when(accessTokenSpec.validate("access-token")).thenReturn(claims);
+      LogoutCommand command = new LogoutCommand(null, "access-token");
+
+      // when
+      LogoutCommandResult result = authenticationService.logout(command);
+
+      // then
+      assertThat(result.success()).isFalse();
+      verify(accessTokenDenylist, never()).revoke(any(), any(), any());
     }
   }
 }

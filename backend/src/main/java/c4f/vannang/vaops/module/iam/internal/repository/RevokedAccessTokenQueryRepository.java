@@ -1,7 +1,6 @@
 package c4f.vannang.vaops.module.iam.internal.repository;
 
 import java.time.Instant;
-import java.util.Optional;
 import java.util.UUID;
 
 import c4f.vannang.vaops.module.iam.internal.domain.RevokedAccessToken;
@@ -13,7 +12,7 @@ import org.springframework.data.repository.query.Param;
 public interface RevokedAccessTokenQueryRepository
     extends BaseQueryRepository<RevokedAccessToken, UUID> {
 
-  Optional<RevokedAccessToken> findByJti(String jti);
+  boolean existsByJti(String jti);
 
   @Modifying
   @Query("DELETE FROM RevokedAccessToken r WHERE r.expiresAt < :cutoff")

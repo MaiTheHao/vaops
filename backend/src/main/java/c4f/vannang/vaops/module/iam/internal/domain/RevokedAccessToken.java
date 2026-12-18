@@ -31,17 +31,4 @@ public class RevokedAccessToken extends BaseEntity {
 
   @Column(name = "revoked_at", nullable = false)
   private Instant revokedAt;
-
-  public static RevokedAccessToken create(String jti, UUID userId, Instant expiresAt) {
-    RevokedAccessToken token = new RevokedAccessToken();
-    token.jti = jti;
-    token.userId = userId;
-    token.expiresAt = expiresAt;
-    token.revokedAt = Instant.now();
-    return token;
-  }
-
-  public boolean isExpired() {
-    return Instant.now().isAfter(this.expiresAt);
-  }
 }

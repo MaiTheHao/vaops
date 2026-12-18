@@ -48,6 +48,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
 @Service
+@Transactional
 @RequiredArgsConstructor
 class AuthenticationServiceImpl implements AuthenticationService {
 
@@ -56,7 +57,7 @@ class AuthenticationServiceImpl implements AuthenticationService {
   private final RoleService roleService;
   private final PermissionService permissionService;
   private final AccessTokenSpec accessTokenSpec;
-  private final AccessTokenDenylist denylist;
+  private final AccessTokenDenylist accessTokenDenylist;
   private final RefreshTokenSpec refreshTokenSpec;
   private final AuthProperties authProperties;
   private final RefreshTokenQueryRepository refreshTokenQueryRepository;
@@ -90,7 +91,6 @@ class AuthenticationServiceImpl implements AuthenticationService {
   }
 
   @Override
-  @Transactional
   public RegisterCommandResult register(RegisterCommand command) {
     try {
       RegisterUserCommand registerCommand = new RegisterUserCommand(
@@ -171,7 +171,6 @@ class AuthenticationServiceImpl implements AuthenticationService {
   }
 
   @Override
-  @Transactional
   public LogoutCommandResult logout(LogoutCommand command) {
     boolean accessRevoked = false;
     String accessToken = command.accessToken();
@@ -179,9 +178,9 @@ class AuthenticationServiceImpl implements AuthenticationService {
       try {
         AccessTokenClaims claims = accessTokenSpec.validate(accessToken);
         if (claims.jti() != null && !claims.jti().isBlank()) {
-          denylist.revoke(claims.jti(), claims.userId(), claims.expiresAt());
+          accessTokenDenylist.revoke(claims.jti(), claims.userId(), claims.expiresAt());
+          accessRevoked = true;
         }
-        accessRevoked = true;
       } catch (AbstractPlatformException ignored) {
         log.debug("Ignoring access token revocation failure during logout");
       }

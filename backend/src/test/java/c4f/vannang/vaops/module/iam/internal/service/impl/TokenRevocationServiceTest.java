@@ -20,7 +20,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import c4f.vannang.vaops.module.iam.internal.domain.RefreshToken;
-import c4f.vannang.vaops.module.iam.internal.domain.RevokedAccessToken;
 import c4f.vannang.vaops.module.iam.internal.repository.RefreshTokenQueryRepository;
 import c4f.vannang.vaops.module.iam.internal.repository.RefreshTokenWriteRepository;
 import c4f.vannang.vaops.module.iam.internal.repository.RevokedAccessTokenQueryRepository;
@@ -54,7 +53,7 @@ class TokenRevocationServiceTest {
 
     verify(revokedAccessTokenWriteRepository)
         .insertIfAbsent(eq(jti), eq(userId), eq(expiresAt), any(Instant.class));
-    verify(revokedAccessTokenQueryRepository, never()).findByJti(any());
+    verify(revokedAccessTokenQueryRepository, never()).existsByJti(any());
   }
 
   @Test
@@ -70,14 +69,19 @@ class TokenRevocationServiceTest {
   }
 
   @Test
-  void isRevoked_ShouldReturnTrue_WhenJtiPresent() {
+  void isRevoked_ShouldReturnTrue_WhenJtiExists() {
     String jti = UUID.randomUUID().toString();
-    RevokedAccessToken existing =
-        RevokedAccessToken.create(jti, UUID.randomUUID(), Instant.now().plusSeconds(900));
-
-    when(revokedAccessTokenQueryRepository.findByJti(jti)).thenReturn(java.util.Optional.of(existing));
+    when(revokedAccessTokenQueryRepository.existsByJti(jti)).thenReturn(true);
 
     assertThat(service.isRevoked(jti)).isTrue();
+  }
+
+  @Test
+  void isRevoked_ShouldReturnFalse_WhenJtiIsAbsent() {
+    String jti = UUID.randomUUID().toString();
+    when(revokedAccessTokenQueryRepository.existsByJti(jti)).thenReturn(false);
+
+    assertThat(service.isRevoked(jti)).isFalse();
   }
 
   @Test
