@@ -22,6 +22,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.transaction.annotation.AnnotationTransactionAttributeSource;
+import org.springframework.transaction.interceptor.TransactionAttribute;
 
 import c4f.vannang.vaops.core.env.AuthProperties;
 import c4f.vannang.vaops.module.iam.internal.domain.RefreshToken;
@@ -458,6 +460,22 @@ class AuthenticationServiceTest {
           .hasMessage("Refresh token has been revoked previously. Potential breach detected.");
       assertThat(activeToken.isRevoked()).isTrue();
       verify(refreshTokenWriteRepository).saveAll(List.of(activeToken));
+    }
+
+    @Test
+    void refreshToken_ShouldNotRollbackOnUnauthenticatedException() throws Exception {
+      TransactionAttribute attribute =
+          new AnnotationTransactionAttributeSource()
+              .getTransactionAttribute(
+                  AuthenticationServiceImpl.class.getMethod(
+                      "refreshToken", RefreshTokenCommand.class),
+                  AuthenticationServiceImpl.class);
+
+      assertThat(attribute).isNotNull();
+      assertThat(attribute.rollbackOn(new UnauthenticatedException("Potential breach detected.")))
+          .isFalse();
+      assertThat(attribute.rollbackOn(new IllegalStateException("Unexpected failure")))
+          .isTrue();
     }
 
     @Test
