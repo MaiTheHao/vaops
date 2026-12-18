@@ -10,6 +10,7 @@ import c4f.vannang.vaops.modules.authorization.internal.dto.AssignPermissionsToR
 import c4f.vannang.vaops.modules.authorization.internal.dto.CreateRoleCommand;
 import c4f.vannang.vaops.modules.authorization.internal.service.RoleService;
 import c4f.vannang.vaops.modules.identity.port.service.IdentityUserAPIService;
+import c4f.vannang.vaops.shared.feature.token.AccessTokenDenylist;
 import c4f.vannang.vaops.shared.feature.token.AccessTokenSpec;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Instant;
@@ -54,6 +55,9 @@ class RoleControllerTest {
 
   @MockitoBean
   private AccessTokenSpec accessTokenSpec;
+
+  @MockitoBean
+  private AccessTokenDenylist accessTokenDenylist;
 
   @MockitoBean
   private IdentityUserAPIService identityUserService;

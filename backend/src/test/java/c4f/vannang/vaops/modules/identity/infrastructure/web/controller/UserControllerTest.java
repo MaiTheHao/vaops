@@ -21,6 +21,7 @@ import c4f.vannang.vaops.modules.identity.internal.dto.ToggleUserStatusCommand;
 import c4f.vannang.vaops.modules.identity.internal.service.UserService;
 import c4f.vannang.vaops.modules.identity.port.service.IdentityUserAPIService;
 import c4f.vannang.vaops.shared.dto.PageResponse;
+import c4f.vannang.vaops.shared.feature.token.AccessTokenDenylist;
 import c4f.vannang.vaops.shared.feature.token.AccessTokenSpec;
 import java.util.List;
 import java.util.Optional;
@@ -52,6 +53,9 @@ class UserControllerTest {
 
   @MockitoBean
   private AccessTokenSpec accessTokenSpec;
+
+  @MockitoBean
+  private AccessTokenDenylist accessTokenDenylist;
 
   @MockitoBean
   private IdentityUserAPIService identityUserService;

@@ -10,6 +10,7 @@ import c4f.vannang.vaops.modules.authorization.internal.domain.valueobject.Permi
 import c4f.vannang.vaops.modules.authorization.internal.dto.CreatePermissionCommand;
 import c4f.vannang.vaops.modules.authorization.internal.service.PermissionService;
 import c4f.vannang.vaops.modules.identity.port.service.IdentityUserAPIService;
+import c4f.vannang.vaops.shared.feature.token.AccessTokenDenylist;
 import c4f.vannang.vaops.shared.feature.token.AccessTokenSpec;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Instant;
@@ -53,6 +54,9 @@ class PermissionControllerTest {
 
   @MockitoBean
   private AccessTokenSpec accessTokenSpec;
+
+  @MockitoBean
+  private AccessTokenDenylist accessTokenDenylist;
 
   @MockitoBean
   private IdentityUserAPIService identityUserService;

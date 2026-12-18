@@ -31,13 +31,14 @@ class TokenCleanupServiceTest {
     when(revokedAccessTokenQueryRepository.deleteExpiredBefore(any(Instant.class))).thenReturn(0);
 
     service.purgeExpiredTokens();
+    Instant after = Instant.now();
 
     ArgumentCaptor<Instant> cutoffCaptor = ArgumentCaptor.forClass(Instant.class);
     verify(refreshTokenQueryRepository).deleteExpiredBefore(cutoffCaptor.capture());
     Instant cutoff = cutoffCaptor.getValue();
-    assertThat(Duration.between(cutoff, before))
-        .isGreaterThanOrEqualTo(Duration.ofDays(7))
-        .isLessThan(Duration.ofDays(7).plusMinutes(1));
+    assertThat(cutoff)
+        .isAfterOrEqualTo(before.minus(Duration.ofDays(7)))
+        .isBeforeOrEqualTo(after.minus(Duration.ofDays(7)));
   }
 
   @Test
@@ -47,13 +48,14 @@ class TokenCleanupServiceTest {
     when(revokedAccessTokenQueryRepository.deleteExpiredBefore(any(Instant.class))).thenReturn(2);
 
     int total = service.purgeExpiredTokens();
+    Instant after = Instant.now();
 
     assertThat(total).isEqualTo(3);
     ArgumentCaptor<Instant> cutoffCaptor = ArgumentCaptor.forClass(Instant.class);
     verify(revokedAccessTokenQueryRepository).deleteExpiredBefore(cutoffCaptor.capture());
     Instant cutoff = cutoffCaptor.getValue();
-    assertThat(Duration.between(cutoff, Instant.now())).isLessThan(Duration.ofMinutes(1));
-    assertThat(cutoff).isBeforeOrEqualTo(Instant.now());
-    assertThat(cutoff).isAfterOrEqualTo(before.minus(Duration.ofMinutes(1)));
+    assertThat(cutoff)
+        .isAfterOrEqualTo(before)
+        .isBeforeOrEqualTo(after);
   }
 }
