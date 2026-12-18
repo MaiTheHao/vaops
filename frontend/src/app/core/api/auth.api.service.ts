@@ -17,7 +17,7 @@ export class AuthApiService {
   private readonly configService = inject(AppConfigService);
 
   private get apiUrl(): string {
-    return `${this.configService.apiUrl()}/v1/auth`;
+    return `${this.configService.apiUrl()}/v1/iam/auth`;
   }
 
   login(dto: LoginRequestDto): Observable<void> {

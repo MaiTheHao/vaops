@@ -28,6 +28,20 @@ jobs:
           oauth-secret: ${{ secrets.TAILSCALE_SECRET }}
           tags: tag:github
 
+      - name: Validate JWT secrets are configured and distinct
+        env:
+          ACCESS_SECRET: ${{ secrets.VAOPS_AUTH_JWT_ACCESS_SECRET }}
+          REFRESH_SECRET: ${{ secrets.VAOPS_AUTH_JWT_REFRESH_SECRET }}
+        run: |
+          if [ -z "$ACCESS_SECRET" ] || [ -z "$REFRESH_SECRET" ]; then
+            echo "::error::Both VAOPS_AUTH_JWT_ACCESS_SECRET and VAOPS_AUTH_JWT_REFRESH_SECRET must be configured"
+            exit 1
+          fi
+          if [ "$ACCESS_SECRET" = "$REFRESH_SECRET" ]; then
+            echo "::error::VAOPS_AUTH_JWT_ACCESS_SECRET and VAOPS_AUTH_JWT_REFRESH_SECRET must differ (AuthProperties validation requires secret separation)"
+            exit 1
+          fi
+
       - name: Sync infra folder to VPS
         uses: appleboy/scp-action@v0.1.7
         with:
@@ -55,6 +69,8 @@ jobs:
             BE_CORS_ALLOWED_ORIGINS=${{ secrets.BE_CORS_ALLOWED_ORIGINS }}
             VAOPS_AUTH_JWT_ACCESS_SECRET=${{ secrets.VAOPS_AUTH_JWT_ACCESS_SECRET }}
             VAOPS_AUTH_JWT_REFRESH_SECRET=${{ secrets.VAOPS_AUTH_JWT_REFRESH_SECRET }}
+            VAOPS_AUTH_JWT_PREVIOUS_ACCESS_SECRET=${{ secrets.VAOPS_AUTH_JWT_PREVIOUS_ACCESS_SECRET }}
+            VAOPS_AUTH_JWT_PREVIOUS_REFRESH_SECRET=${{ secrets.VAOPS_AUTH_JWT_PREVIOUS_REFRESH_SECRET }}
             EOF
             docker compose -f compose.prod.yml --env-file .env.prod pull
             docker compose -f compose.prod.yml --env-file .env.prod up -d --remove-orphans

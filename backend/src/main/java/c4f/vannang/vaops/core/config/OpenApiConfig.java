@@ -1,6 +1,6 @@
 package c4f.vannang.vaops.core.config;
 
-import c4f.vannang.vaops.core.constant.AuthConstant;
+import c4f.vannang.vaops.shared.feature.token.AuthConstant;
 import c4f.vannang.vaops.shared.enumeration.ErrorCode;
 import c4f.vannang.vaops.shared.exception.ErrorResponse;
 import io.swagger.v3.core.converter.ModelConverters;
@@ -27,6 +27,7 @@ import org.springframework.context.annotation.Profile;
 @ConditionalOnProperty(value = "vaops.openapi.enabled", havingValue = "true", matchIfMissing = true)
 public class OpenApiConfig {
 
+  @SuppressWarnings("rawtypes") // swagger-core 2.2.x API is raw-typed by design
   private static final Map<String, Schema> ERROR_SCHEMAS = ModelConverters.getInstance().readAll(ErrorResponse.class);
   private static final Set<String> SUPPORTED_ERROR_CODES = Set.of("400", "401", "403", "404", "500");
 

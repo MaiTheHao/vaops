@@ -35,8 +35,6 @@ import c4f.vannang.vaops.core.web.filter.RequestTraceFilter;
 @RestControllerAdvice(basePackages = "c4f.vannang.vaops")
 public class GlobalExceptionHandler {
 
-  private static final String MDC_KEY = "requestId";
-
   private static final String GENERIC_SERVER_ERROR_MESSAGE =
       "An unexpected error occurred. Please try again later.";
   private static final String EXTERNAL_SERVICE_ERROR_MESSAGE =
@@ -44,14 +42,14 @@ public class GlobalExceptionHandler {
   private static final String TIMEOUT_ERROR_MESSAGE = "The request timed out. Please try again.";
 
   private String getRequestId(HttpServletRequest request) {
-    String id = MDC.get(MDC_KEY);
+    String id = MDC.get(RequestTraceFilter.MDC_KEY);
     if (StringUtils.hasText(id)) {
       return id;
     }
     if (request != null) {
       String headerId = request.getHeader(RequestTraceFilter.REQUEST_ID_HEADER);
       if (StringUtils.hasText(headerId)) {
-        MDC.put(MDC_KEY, headerId);
+        MDC.put(RequestTraceFilter.MDC_KEY, headerId);
         return headerId;
       }
     }

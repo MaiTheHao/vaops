@@ -16,7 +16,7 @@ export class ProfileApiService {
   private readonly configService = inject(AppConfigService);
 
   private get apiUrl(): string {
-    return `${this.configService.apiUrl()}/v1/profile`;
+    return `${this.configService.apiUrl()}/v1/iam/profile`;
   }
 
   getMyProfile(): Observable<UserProfile> {

@@ -2,6 +2,7 @@ package c4f.vannang.vaops.core.env;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
@@ -54,6 +55,29 @@ public class AuthProperties {
         @NotBlank(message = "vaops.auth.jwt.issuer is required")
         private String issuer = AppConstant.ISSUER;
 
+        @NotBlank(message = "vaops.auth.jwt.audience is required")
+        private String audience = "vaops-api";
+
+        @NotBlank
+        private String accessKeyId = "access-v1";
+
+        @NotBlank
+        private String refreshKeyId = "refresh-v1";
+
+        @ToString.Exclude
+        private String previousAccessSecret;
+
+        @ToString.Exclude
+        private String previousRefreshSecret;
+
+        @AssertTrue(message = "vaops.auth.jwt refresh-secret must differ from access-secret")
+        public boolean isSecretSeparationValid() {
+            if (accessSecret == null || accessSecret.isBlank() || refreshSecret == null || refreshSecret.isBlank()) {
+                return true;
+            }
+            return !accessSecret.equals(refreshSecret);
+        }
+
         @Override
         public String toString() {
             return "Jwt{" +
@@ -62,6 +86,7 @@ public class AuthProperties {
                     ", refreshSecret='***'" +
                     ", refreshExpirationMs=" + refreshExpirationMs +
                     ", issuer='" + issuer + '\'' +
+                    ", audience='" + audience + '\'' +
                     '}';
         }
     }

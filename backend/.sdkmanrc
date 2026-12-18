@@ -1,0 +1,4 @@
+# vaops/backend — JDK 25 (LTS)
+# Maven: always use ./mvnw (pins 3.9.14 via .mvn/wrapper/maven-wrapper.properties).
+# No `maven=` line on purpose — plain `mvn` keeps the SDKMAN default.
+java=25.0.5.0+8-tem

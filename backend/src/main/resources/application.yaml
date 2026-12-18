@@ -57,6 +57,7 @@ vaops:
     "[default-role-code]": USER
     "[refresh-grace-window-seconds]": 30
     jwt:
-      access-expiration-ms: 3600000
+      access-expiration-ms: 900000
       refresh-expiration-ms: 604800000
+      audience: vaops-api
 
