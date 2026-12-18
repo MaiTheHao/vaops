@@ -1,4 +1,4 @@
-package c4f.vannang.vaops.module.iam.port.service.impl;
+package c4f.vannang.vaops.module.iam.infrastructure.security;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -7,8 +7,8 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 
 import c4f.vannang.vaops.core.security.UserAvailabilityChecker;
-import c4f.vannang.vaops.module.iam.port.dto.CheckAvailableUserQuery;
-import c4f.vannang.vaops.module.iam.port.service.IdentityUserAPIService;
+import c4f.vannang.vaops.module.iam.internal.dto.CheckAvailableUserCommand;
+import c4f.vannang.vaops.module.iam.internal.service.UserService;
 import c4f.vannang.vaops.shared.exception.UnauthenticatedException;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
@@ -22,21 +22,21 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
-class IamUserAvailabilityCheckerTest {
+class UserAvailabilityCheckerAdapterTest {
 
-  @Mock private IdentityUserAPIService identityUserAPIService;
+  @Mock private UserService userService;
 
-  @InjectMocks private IamUserAvailabilityChecker checker;
+  @InjectMocks private UserAvailabilityCheckerAdapter checker;
 
   @Test
-  void delegatesToIdentityServiceWithSameUuid() {
+  void delegatesToUserServiceWithSameUuid() {
     UUID userId = UUID.randomUUID();
 
     checker.checkAvailable(userId);
 
-    ArgumentCaptor<CheckAvailableUserQuery> captor =
-        ArgumentCaptor.forClass(CheckAvailableUserQuery.class);
-    verify(identityUserAPIService).checkAvailableUser(captor.capture());
+    ArgumentCaptor<CheckAvailableUserCommand> captor =
+        ArgumentCaptor.forClass(CheckAvailableUserCommand.class);
+    verify(userService).checkAvailableUser(captor.capture());
     assertEquals(userId, captor.getValue().userId());
   }
 
@@ -44,8 +44,8 @@ class IamUserAvailabilityCheckerTest {
   void propagatesUnavailableUserExceptionUnchanged() {
     UUID userId = UUID.randomUUID();
     UnauthenticatedException failure = new UnauthenticatedException("user unavailable");
-    doThrow(failure).when(identityUserAPIService)
-        .checkAvailableUser(new CheckAvailableUserQuery(userId));
+    doThrow(failure).when(userService)
+        .checkAvailableUser(new CheckAvailableUserCommand(userId));
 
     UnauthenticatedException thrown =
         assertThrows(UnauthenticatedException.class, () -> checker.checkAvailable(userId));
@@ -66,6 +66,6 @@ class IamUserAvailabilityCheckerTest {
         .toList();
 
     assertEquals(
-        List.of(IamUserAvailabilityChecker.class.getName()), implementations);
+        List.of(UserAvailabilityCheckerAdapter.class.getName()), implementations);
   }
 }

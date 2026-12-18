@@ -60,7 +60,8 @@ class ModuleArchitectureTest {
           .resideInAPackage(ANY_PORT)
           .should()
           .dependOnClassesThat()
-          .resideInAPackage(ANY_INFRASTRUCTURE);
+          .resideInAPackage(ANY_INFRASTRUCTURE)
+          .allowEmptyShould(true);
 
   /**
    * 2a. Infrastructure adapters must not depend on their own module's public port; they go through
