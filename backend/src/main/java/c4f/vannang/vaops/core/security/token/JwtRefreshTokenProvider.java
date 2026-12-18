@@ -43,6 +43,7 @@ public final class JwtRefreshTokenProvider implements RefreshTokenSpec {
         .header().keyId(authProperties.getJwt().getRefreshKeyId()).and()
         .issuer(authProperties.getJwt().getIssuer())
         .subject(claims.userId().toString())
+        .id(UUID.randomUUID().toString())
         .audience().add(authProperties.getJwt().getAudience()).and()
         .issuedAt(Date.from(now))
         .expiration(Date.from(expiry))

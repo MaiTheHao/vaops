@@ -19,5 +19,9 @@ To ensure the GitHub Actions CI/CD pipelines execute successfully, configure the
 | `POSTGRES_USER` | Production database superuser/username. | `infra-cicd.yml` |
 | `POSTGRES_PASSWORD` | Production database user password. | `infra-cicd.yml` |
 | `BE_CORS_ALLOWED_ORIGINS` | Allowed origins configuration for backend CORS (e.g., `https://vaops.id.vn`). | `infra-cicd.yml` |
-| `VAOPS_AUTH_JWT_ACCESS_SECRET` | Secret key used for signing JWT access tokens in backend authentication. | `infra-cicd.yml` |
-| `VAOPS_AUTH_JWT_REFRESH_SECRET` | Secret key used for signing JWT refresh tokens in backend authentication. | `infra-cicd.yml` |
+| `VAOPS_AUTH_JWT_ACCESS_SECRET` | Secret key used for signing JWT access tokens in backend authentication. Must be non-empty and must differ from `VAOPS_AUTH_JWT_REFRESH_SECRET`. | `infra-cicd.yml` |
+| `VAOPS_AUTH_JWT_REFRESH_SECRET` | Secret key used for signing JWT refresh tokens in backend authentication. Must be non-empty and must differ from `VAOPS_AUTH_JWT_ACCESS_SECRET`. | `infra-cicd.yml` |
+| `VAOPS_AUTH_JWT_PREVIOUS_ACCESS_SECRET` | Optional previous access-token secret accepted during key rotation. Leave unset outside a rotation window. | `infra-cicd.yml` |
+| `VAOPS_AUTH_JWT_PREVIOUS_REFRESH_SECRET` | Optional previous refresh-token secret accepted during key rotation. Leave unset outside a rotation window. | `infra-cicd.yml` |
+
+> **Note:** The backend validates that the access and refresh secrets are both present and distinct (`AuthProperties`). The deploy workflow fails early if they are empty or equal.
