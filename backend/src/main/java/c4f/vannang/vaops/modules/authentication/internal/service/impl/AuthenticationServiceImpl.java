@@ -105,7 +105,7 @@ class AuthenticationServiceImpl implements AuthenticationService {
   }
 
   @Override
-  @Transactional
+  @Transactional(noRollbackFor = UnauthenticatedException.class)
   public RefreshTokenCommandResult refreshToken(RefreshTokenCommand command) {
     RefreshTokenClaims claims = refreshTokenSpec.validate(command.refreshToken());
     DeterministicHashStrategy hashStrategy = deterministicHashStrategyFactory.getStrategy(DeterministicHashAlgorithm.SHA_256);
