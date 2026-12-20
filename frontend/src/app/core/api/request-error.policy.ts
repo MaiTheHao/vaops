@@ -1,6 +1,6 @@
 import { HttpContext, HttpContextToken } from '@angular/common/http';
 
-// Token to skip emitting errors to DomainErrorBus for custom handling.
+// Token to skip presenting errors via DomainErrorPresenter for custom handling.
 export const SKIP_GLOBAL_ERROR_EMISSION = new HttpContextToken<boolean>(() => false);
 
 // Pre-built context to bypass global error emission.

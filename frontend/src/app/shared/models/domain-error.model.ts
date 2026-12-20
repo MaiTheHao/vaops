@@ -10,8 +10,9 @@ export enum ErrorSeverity {
 
 export enum ErrorActionType {
   DIALOG = 'DIALOG',
+  TOAST = 'TOAST',
   REDIRECT = 'REDIRECT',
-  SILENT = 'SILENT'
+  SILENT = 'SILENT',
 }
 
 export interface DomainError {

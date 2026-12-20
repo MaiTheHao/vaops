@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { AppConfigService } from '../services/app-config.service';
+import { BYPASS_GLOBAL_ERROR_CONTEXT } from './request-error.policy';
 import {
   UserProfile,
   UpdateProfileReq,
@@ -19,8 +20,11 @@ export class ProfileApiService {
     return `${this.configService.apiUrl()}/v1/iam/profile`;
   }
 
-  getMyProfile(): Observable<UserProfile> {
-    return this.http.get<UserProfile>(this.apiUrl, { withCredentials: true });
+  getMyProfile(options?: { silent?: boolean }): Observable<UserProfile> {
+    return this.http.get<UserProfile>(this.apiUrl, {
+      withCredentials: true,
+      context: options?.silent ? BYPASS_GLOBAL_ERROR_CONTEXT : undefined,
+    });
   }
 
   putUpdateProfile(dto: UpdateProfileReq): Observable<UserProfile> {
