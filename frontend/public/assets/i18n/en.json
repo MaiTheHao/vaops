@@ -36,7 +36,11 @@
       "loginFailedMessage": "Invalid username or password. Please check your credentials.",
       "registerFailedMessage": "Registration failed. Username may already exist.",
       "loginSuccess": "Login Successful",
-      "registerSuccess": "Registration Successful"
+      "registerSuccess": "Registration Successful",
+      "loginRequiredMessage": "Please enter your username and password.",
+      "registerRequiredMessage": "Please fill in all required fields.",
+      "passwordTooShort": "Password must be at least 8 characters long.",
+      "passwordTooLong": "Password must not exceed 256 characters."
     },
     "footer": {
       "noAccountText": "Don't have an account?",

@@ -88,6 +88,7 @@ export interface DialogDataPayload {
           </button>
         } @else {
           <button
+            data-testid="dialog-close-btn"
             (click)="dialogRef.close(true)"
             class="bg-primary-container text-white py-2 px-6 uppercase font-button tracking-widest text-xs hover:bg-primary transition-all active:scale-[0.98] cursor-pointer"
             type="button"

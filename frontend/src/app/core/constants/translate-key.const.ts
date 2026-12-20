@@ -19,6 +19,10 @@ export const TranslateKey = {
       loginError: 'auth.dialog.loginError',
       registerError: 'auth.dialog.registerError',
       passwordMismatch: 'auth.dialog.passwordMismatch',
+      loginRequiredMessage: 'auth.dialog.loginRequiredMessage',
+      registerRequiredMessage: 'auth.dialog.registerRequiredMessage',
+      passwordTooShort: 'auth.dialog.passwordTooShort',
+      passwordTooLong: 'auth.dialog.passwordTooLong',
       loginFailedMessage: 'auth.dialog.loginFailedMessage',
       registerFailedMessage: 'auth.dialog.registerFailedMessage',
       loginSuccess: 'auth.dialog.loginSuccess',
@@ -115,8 +119,6 @@ export const TranslateKey = {
   },
 } as const;
 
-type Leaves<T> = T extends string
-  ? T
-  : { [K in keyof T]: Leaves<T[K]> }[keyof T];
+type Leaves<T> = T extends string ? T : { [K in keyof T]: Leaves<T[K]> }[keyof T];
 
 export type TranslateKeyType = Leaves<typeof TranslateKey>;
