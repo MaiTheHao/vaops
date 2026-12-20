@@ -1,4 +1,6 @@
-FROM node:24-alpine AS build
+# syntax=docker/dockerfile:1
+
+FROM node:24-alpine AS deps
 
 WORKDIR /app
 
@@ -11,6 +13,7 @@ RUN --mount=type=cache,id=pnpm,target=/root/.local/share/pnpm/store \
 
 COPY . .
 
+FROM deps AS build
 RUN pnpm run build
 
 FROM nginxinc/nginx-unprivileged:1.27-alpine AS production
