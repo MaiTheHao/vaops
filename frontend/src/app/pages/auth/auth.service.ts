@@ -1,21 +1,29 @@
 import { inject, Injectable, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { finalize } from 'rxjs/operators';
 import { AuthApiService } from '../../core/api/auth.api.service';
-import { EventBusService } from '../../core/services/event-bus.service';
-import { AppEventKey } from '../../core/constants/app-event.const';
-import { DomainErrorBusService } from '../../core/services/domain-error-bus.service';
+import { IdentityContextService } from '../../core/context/identity-context.service';
+import { DomainErrorPresenter } from '../../core/error/domain-error-presenter.service';
+import { ApiErrorMapper } from '../../core/mappers/api-error.mapper';
 import { ErrorCode } from '../../core/constants/error-code';
-import { ErrorActionType, ErrorSeverity } from '../../shared/models/domain-error.model';
+import {
+  DomainError,
+  ErrorActionType,
+  ErrorSeverity,
+} from '../../shared/models/domain-error.model';
 import { LanguageService } from '../../core/services/language.service';
-import { TranslateKey } from '../../core/constants/translate-key.const';
+import { ToastService } from '../../shared/components/toast/toast.service';
+import { TranslateKey, TranslateKeyType } from '../../core/constants/translate-key.const';
 
 @Injectable()
 export class AuthService {
   readonly loading = signal(false);
   private readonly authApi = inject(AuthApiService);
-  private readonly eventBus = inject(EventBusService);
-  private readonly domainErrorBus = inject(DomainErrorBusService);
+  private readonly identityContext = inject(IdentityContextService);
+  private readonly errorPresenter = inject(DomainErrorPresenter);
+  private readonly apiErrorMapper = inject(ApiErrorMapper);
   private readonly languageService = inject(LanguageService);
+  private readonly toastService = inject(ToastService);
 
   login(accountName: string, password: string): void {
     this.loading.set(true);
@@ -24,25 +32,26 @@ export class AuthService {
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: () => {
-          this.eventBus.publish(AppEventKey.LOGIN_SUCCESS);
+          this.identityContext.fetchProfile();
         },
-        error: (error) => {
-          this.domainErrorBus.emit({
-            code: ErrorCode.AUTHENTICATION_FAILED,
-            title: this.languageService.translate(TranslateKey.auth.dialog.loginError),
-            message: this.languageService.translate(TranslateKey.auth.dialog.loginFailedMessage),
-            httpStatus: 0,
-            severity: ErrorSeverity.ERROR,
-            actionType: ErrorActionType.DIALOG,
-            retryable: false,
-            requestId: `CLIENT-${Date.now()}`,
-            originalError: error instanceof Error ? error : new Error(String(error)),
-          });
+        error: (error: unknown) => {
+          this.presentAuthError(
+            error,
+            ErrorCode.AUTHENTICATION_FAILED,
+            TranslateKey.auth.dialog.loginError,
+            TranslateKey.auth.dialog.loginFailedMessage,
+          );
         },
       });
   }
 
-  register(accountName: string, password: string, displayName: string, avatarUrl?: string): void {
+  register(
+    accountName: string,
+    password: string,
+    displayName: string,
+    avatarUrl?: string,
+    onSuccess?: () => void,
+  ): void {
     this.loading.set(true);
     this.authApi
       .register({
@@ -53,18 +62,20 @@ export class AuthService {
       })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        error: (error) => {
-          this.domainErrorBus.emit({
-            code: ErrorCode.VALIDATION_FAILED,
-            title: this.languageService.translate(TranslateKey.auth.dialog.registerError),
-            message: this.languageService.translate(TranslateKey.auth.dialog.registerFailedMessage),
-            httpStatus: 0,
-            severity: ErrorSeverity.ERROR,
-            actionType: ErrorActionType.DIALOG,
-            retryable: false,
-            requestId: `CLIENT-${Date.now()}`,
-            originalError: error instanceof Error ? error : new Error(String(error)),
-          });
+        next: () => {
+          this.toastService.show(
+            this.languageService.translate(TranslateKey.auth.dialog.registerSuccess),
+            { severity: 'info' },
+          );
+          onSuccess?.();
+        },
+        error: (error: unknown) => {
+          this.presentAuthError(
+            error,
+            ErrorCode.VALIDATION_FAILED,
+            TranslateKey.auth.dialog.registerError,
+            TranslateKey.auth.dialog.registerFailedMessage,
+          );
         },
       });
   }
@@ -73,14 +84,40 @@ export class AuthService {
     this.loading.set(true);
     this.authApi
       .logout()
-      .pipe(finalize(() => this.loading.set(false)))
-      .subscribe({
-        next: () => {
-          this.eventBus.publish(AppEventKey.LOGOUT);
-        },
-        error: () => {
-          this.eventBus.publish(AppEventKey.LOGOUT);
-        },
-      });
+      .pipe(
+        finalize(() => {
+          this.loading.set(false);
+          this.identityContext.clearProfile();
+        }),
+      )
+      .subscribe();
+  }
+
+  private presentAuthError(
+    error: unknown,
+    fallbackCode: ErrorCode,
+    titleKey: TranslateKeyType,
+    fallbackMessageKey: TranslateKeyType,
+  ): void {
+    const base: DomainError =
+      error instanceof HttpErrorResponse
+        ? this.apiErrorMapper.fromHttpError(error)
+        : {
+            code: fallbackCode,
+            httpStatus: 0,
+            severity: ErrorSeverity.ERROR,
+            actionType: ErrorActionType.DIALOG,
+            retryable: false,
+            requestId: `CLIENT-${Date.now()}`,
+            originalError: error instanceof Error ? error : new Error(String(error)),
+          };
+
+    this.errorPresenter.present({
+      ...base,
+      actionType: ErrorActionType.DIALOG,
+      severity: ErrorSeverity.ERROR,
+      title: this.languageService.translate(titleKey),
+      message: base.message ?? this.languageService.translate(fallbackMessageKey),
+    });
   }
 }

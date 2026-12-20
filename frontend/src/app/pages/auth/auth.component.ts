@@ -1,14 +1,11 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { map } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LucideUser, LucideIdCard, LucideLink, LucideLock } from '@lucide/angular';
 
 import { AuthService } from './auth.service';
 import { IdentityContextService } from '../../core/context/identity-context.service';
-import { EventBusService } from '../../core/services/event-bus.service';
-import { DomainErrorBusService } from '../../core/services/domain-error-bus.service';
+import { DomainErrorPresenter } from '../../core/error/domain-error-presenter.service';
 import { LanguageService } from '../../core/services/language.service';
 import { InputFactoryService } from '../../shared/components/input/input.factory';
 import { ButtonFactoryService } from '../../shared/components/submit-button/submit-button.factory';
@@ -17,11 +14,9 @@ import { InputComponent } from '../../shared/components/input/input.component';
 import { PasswordInputComponent } from '../../shared/components/password-input/password-input.component';
 import { SubmitButtonComponent } from '../../shared/components/submit-button/submit-button.component';
 
-import { AppEventKey } from '../../core/constants/app-event.const';
 import { ErrorCode } from '../../core/constants/error-code';
 import { TranslateKey } from '../../core/constants/translate-key.const';
 import { ErrorActionType, ErrorSeverity } from '../../shared/models/domain-error.model';
-import { UserProfile } from '../../shared/models/profile.model';
 
 @Component({
   selector: 'app-auth',
@@ -41,8 +36,7 @@ export class AuthComponent {
   readonly inputFactory = inject(InputFactoryService);
   readonly buttonFactory = inject(ButtonFactoryService);
   readonly authContext = inject(IdentityContextService);
-  private readonly eventBus = inject(EventBusService);
-  private readonly errorBus = inject(DomainErrorBusService);
+  private readonly errorPresenter = inject(DomainErrorPresenter);
 
   readonly mode = signal<'login' | 'register'>('login');
   readonly accountName = signal('');
@@ -52,12 +46,10 @@ export class AuthComponent {
   readonly confirmPassword = signal('');
   readonly userProfile = this.authContext.userProfile;
 
-  readonly lastSyncedTime = toSignal(
-    this.eventBus
-      .listen<UserProfile>(AppEventKey.PROFILE_SYNCED)
-      .pipe(map(() => new Date().toLocaleTimeString())),
-    { initialValue: null },
-  );
+  readonly lastSyncedTime = computed(() => {
+    const syncedAt = this.authContext.lastSyncedAt();
+    return syncedAt ? syncedAt.toLocaleTimeString() : null;
+  });
 
   readonly accountNameCfg = computed(() => {
     this.langService.currentLang();
@@ -137,7 +129,7 @@ export class AuthComponent {
     }
 
     if (pwd !== this.confirmPassword()) {
-      this.errorBus.emit({
+      this.errorPresenter.present({
         code: ErrorCode.VALIDATION_FAILED,
         title: this.langService.translate(TranslateKey.auth.dialog.registerError),
         message: this.langService.translate(TranslateKey.auth.dialog.passwordMismatch),
@@ -155,7 +147,16 @@ export class AuthComponent {
       pwd,
       this.displayName().trim(),
       this.avatarUrl().trim() || undefined,
+      () => this.handleRegisterSuccess(),
     );
+  }
+
+  private handleRegisterSuccess(): void {
+    this.mode.set('login');
+    this.password.set('');
+    this.confirmPassword.set('');
+    this.displayName.set('');
+    this.avatarUrl.set('');
   }
 
   logout() {

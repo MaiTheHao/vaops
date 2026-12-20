@@ -30,11 +30,18 @@ export class DialogFactoryService {
     return strategy.execute(this.wrapper, title, message, extra);
   }
 
-  openDomainError(error: DomainError): Observable<any> {
+  openDomainError(
+    error: DomainError,
+    resolved?: { title: string; message: string },
+  ): Observable<any> {
     const type: DialogType =
       error.severity === ErrorSeverity.ERROR || error.severity === ErrorSeverity.CRITICAL
         ? 'error'
         : 'info';
+
+    if (resolved) {
+      return this.open(type, resolved.title, resolved.message, { domainError: error });
+    }
 
     const domainErrorKeys = TranslateKey.error.domain;
     const errorCodeKey = error.code as keyof typeof domainErrorKeys;
