@@ -20,6 +20,7 @@
     >
       <div class="absolute top-4 right-4 flex gap-2 z-30">
         <button
+          data-testid="lang-vi"
           (click)="langService.switchLang('vi')"
           [class.font-bold]="langService.currentLang() === 'vi'"
           [class.text-primary]="langService.currentLang() === 'vi'"
@@ -31,6 +32,7 @@
         </button>
         <span class="text-outline text-xs">|</span>
         <button
+          data-testid="lang-en"
           (click)="langService.switchLang('en')"
           [class.font-bold]="langService.currentLang() === 'en'"
           [class.text-primary]="langService.currentLang() === 'en'"
@@ -84,6 +86,7 @@
             {{ 'auth.loggedInSuccess' | translate }}
           </p>
           <button
+            data-testid="logout-btn"
             (click)="logout()"
             class="w-full bg-primary-container text-white font-button text-button py-4 uppercase tracking-widest hover:bg-primary transition-all active:scale-[0.98] border border-transparent cursor-pointer"
           >
@@ -185,6 +188,7 @@
               <span>{{ 'auth.footer.hasAccountText' | translate }}</span>
             }
             <button
+              data-testid="toggle-mode-btn"
               (click)="toggleMode()"
               class="font-button text-primary font-bold hover:underline underline-offset-4 bg-transparent border-none cursor-pointer p-0"
               [disabled]="authService.loading()"

@@ -1,0 +1,15 @@
+{
+  "name": "vaops-e2e",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "^24.0.0"
+  },
+  "packageManager": "pnpm@11.1.3"
+}

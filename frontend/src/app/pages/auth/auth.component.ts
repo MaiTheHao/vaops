@@ -15,7 +15,7 @@ import { PasswordInputComponent } from '../../shared/components/password-input/p
 import { SubmitButtonComponent } from '../../shared/components/submit-button/submit-button.component';
 
 import { ErrorCode } from '../../core/constants/error-code';
-import { TranslateKey } from '../../core/constants/translate-key.const';
+import { TranslateKey, type TranslateKeyType } from '../../core/constants/translate-key.const';
 import { ErrorActionType, ErrorSeverity } from '../../shared/models/domain-error.model';
 
 @Component({
@@ -124,31 +124,69 @@ export class AuthComponent {
     const pwd = this.password();
 
     if (this.mode() === 'login') {
+      if (!account || !pwd) {
+        this.presentValidationError(
+          TranslateKey.auth.dialog.loginError,
+          TranslateKey.auth.dialog.loginRequiredMessage,
+        );
+        return;
+      }
+
       this.authService.login(account, pwd);
       return;
     }
 
-    if (pwd !== this.confirmPassword()) {
-      this.errorPresenter.present({
-        code: ErrorCode.VALIDATION_FAILED,
-        title: this.langService.translate(TranslateKey.auth.dialog.registerError),
-        message: this.langService.translate(TranslateKey.auth.dialog.passwordMismatch),
-        httpStatus: 400,
-        severity: ErrorSeverity.WARNING,
-        actionType: ErrorActionType.DIALOG,
-        retryable: false,
-        requestId: `CLIENT-${Date.now()}`,
-      });
+    const displayName = this.displayName().trim();
+    const confirmPwd = this.confirmPassword();
+
+    if (!account || !displayName || !pwd || !confirmPwd) {
+      this.presentValidationError(
+        TranslateKey.auth.dialog.registerError,
+        TranslateKey.auth.dialog.registerRequiredMessage,
+      );
       return;
     }
 
-    this.authService.register(
-      account,
-      pwd,
-      this.displayName().trim(),
-      this.avatarUrl().trim() || undefined,
-      () => this.handleRegisterSuccess(),
+    if (pwd.length < 8) {
+      this.presentValidationError(
+        TranslateKey.auth.dialog.registerError,
+        TranslateKey.auth.dialog.passwordTooShort,
+      );
+      return;
+    }
+
+    if (pwd.length > 256) {
+      this.presentValidationError(
+        TranslateKey.auth.dialog.registerError,
+        TranslateKey.auth.dialog.passwordTooLong,
+      );
+      return;
+    }
+
+    if (pwd !== confirmPwd) {
+      this.presentValidationError(
+        TranslateKey.auth.dialog.registerError,
+        TranslateKey.auth.dialog.passwordMismatch,
+      );
+      return;
+    }
+
+    this.authService.register(account, pwd, displayName, this.avatarUrl().trim() || undefined, () =>
+      this.handleRegisterSuccess(),
     );
+  }
+
+  private presentValidationError(titleKey: TranslateKeyType, messageKey: TranslateKeyType): void {
+    this.errorPresenter.present({
+      code: ErrorCode.VALIDATION_FAILED,
+      title: this.langService.translate(titleKey),
+      message: this.langService.translate(messageKey),
+      httpStatus: 400,
+      severity: ErrorSeverity.WARNING,
+      actionType: ErrorActionType.DIALOG,
+      retryable: false,
+      requestId: `CLIENT-${Date.now()}`,
+    });
   }
 
   private handleRegisterSuccess(): void {

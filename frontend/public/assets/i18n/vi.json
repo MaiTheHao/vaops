@@ -36,7 +36,11 @@
       "loginFailedMessage": "Tên tài khoản hoặc mật khẩu không chính xác. Vui lòng kiểm tra lại.",
       "registerFailedMessage": "Đăng ký thất bại. Tên tài khoản có thể đã tồn tại.",
       "loginSuccess": "Đăng nhập thành công",
-      "registerSuccess": "Đăng ký thành công"
+      "registerSuccess": "Đăng ký thành công",
+      "loginRequiredMessage": "Vui lòng nhập tài khoản và mật khẩu.",
+      "registerRequiredMessage": "Vui lòng nhập đầy đủ thông tin bắt buộc.",
+      "passwordTooShort": "Mật khẩu phải có ít nhất 8 ký tự.",
+      "passwordTooLong": "Mật khẩu không được vượt quá 256 ký tự."
     },
     "footer": {
       "noAccountText": "Chưa có tài khoản truy cập?",
