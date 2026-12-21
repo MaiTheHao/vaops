@@ -1,17 +1,31 @@
 {
-  "version": 1,
   "skills": {
     "angular-developer": {
-      "source": "angular/skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "angular-developer/SKILL.md",
-      "computedHash": "0850aa966b6a7da1151daa9d0ef2081bf397f052573a35c1643fb92b948f0f00"
+      "source": "angular/skills",
+      "sourceType": "github"
     },
     "angular-new-app": {
-      "source": "angular/skills",
-      "sourceType": "github",
+      "computedHash": "",
       "skillPath": "angular-new-app/SKILL.md",
-      "computedHash": "49bd84ab08bd3498c52f476bed48fbb942dc6dbc0925607e84549adbed34bccf"
+      "source": "angular/skills",
+      "sourceType": "github"
+    },
+    "frontend-design": {
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
+      "skillPath": "skills/frontend-design/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "security-audit": {
+      "commit": "ff8913ca900023b4b50b7d0db54fb9c321d7d29f",
+      "computedHash": "df23e2827245d1e3128c698319ab88fbda0837053ba5d91ef08df8e4bb3211f7",
+      "skillPath": "skills/security-audit/SKILL.md",
+      "source": "cloudflare/security-audit-skill",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }
