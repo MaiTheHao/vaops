@@ -64,3 +64,74 @@
   z-index: 50;
 }
 
+
+@layer components {
+  .card {
+    @apply border border-outline-variant bg-surface-container-lowest shadow-sm;
+  }
+
+  .btn,
+  .btn-primary,
+  .btn-secondary,
+  .btn-danger,
+  .btn-danger-outline,
+  .btn-ghost {
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 border px-4 py-2.5 font-button text-xs font-semibold uppercase tracking-widest transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-primary {
+    @apply border-transparent bg-primary-container text-white hover:bg-primary active:scale-[0.98];
+  }
+
+  .btn-secondary {
+    @apply border-outline-variant bg-surface text-secondary hover:border-primary/40 hover:text-primary;
+  }
+
+  .btn-danger {
+    @apply border-transparent bg-error text-white hover:bg-red-800 active:scale-[0.98];
+  }
+
+  .btn-danger-outline {
+    @apply border-error/30 bg-error-container/20 text-error hover:bg-error hover:text-white;
+  }
+
+  .btn-ghost {
+    @apply border-transparent bg-transparent text-secondary hover:bg-surface-container-high hover:text-primary;
+  }
+
+  .btn-icon {
+    @apply inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center border border-outline-variant bg-surface text-secondary transition-colors hover:border-primary/30 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-40;
+  }
+
+  .input-field {
+    @apply w-full border border-outline-variant bg-surface px-3.5 py-2.5 text-sm text-on-background transition-all placeholder:text-outline/70 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/10 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .input-field-error {
+    @apply border-error focus:border-error focus:ring-error/10;
+  }
+
+  .field-label {
+    @apply mb-1.5 block font-label-technical text-[11px] font-semibold uppercase tracking-wider text-primary;
+  }
+
+  .field-error {
+    @apply mt-1.5 text-xs font-medium text-error;
+  }
+
+  .field-hint {
+    @apply mt-1.5 text-xs leading-relaxed text-outline;
+  }
+
+  .table-head {
+    @apply border-b border-outline-variant bg-surface-container-low/70 px-4 py-3 text-left font-label-technical text-[10px] font-semibold uppercase tracking-[0.14em] text-secondary;
+  }
+
+  .table-cell {
+    @apply border-b border-outline-variant/70 px-4 py-3 align-middle text-sm text-on-background;
+  }
+
+  .pill {
+    @apply inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold;
+  }
+}

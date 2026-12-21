@@ -1,4 +1,536 @@
 {
+  "common": {
+    "appName": "VAOPS",
+    "loading": "Đang tải...",
+    "retry": "Thử lại",
+    "cancel": "Hủy",
+    "save": "Lưu",
+    "saving": "Đang lưu...",
+    "create": "Tạo mới",
+    "edit": "Chỉnh sửa",
+    "delete": "Xóa",
+    "confirm": "Xác nhận",
+    "close": "Đóng",
+    "requestId": "Mã yêu cầu",
+    "search": "Tìm kiếm",
+    "refresh": "Làm mới",
+    "actions": "Thao tác",
+    "status": "Trạng thái",
+    "active": "Hoạt động",
+    "inactive": "Vô hiệu",
+    "all": "Tất cả",
+    "allStatuses": "Tất cả trạng thái",
+    "yes": "Có",
+    "no": "Không",
+    "none": "Không có",
+    "notAvailable": "—",
+    "never": "Chưa bao giờ",
+    "view": "Xem",
+    "details": "Chi tiết",
+    "unknown": "Không xác định",
+    "clear": "Xóa lọc",
+    "clearFilters": "Xóa bộ lọc",
+    "apply": "Áp dụng",
+    "back": "Quay lại",
+    "copy": "Sao chép",
+    "copied": "Đã sao chép",
+    "required": "Trường này là bắt buộc",
+    "accessDenied": "Bạn không có quyền truy cập chức năng này.",
+    "language": {
+      "vi": "VI",
+      "en": "EN",
+      "label": "Ngôn ngữ"
+    },
+    "userMenu": "Menu người dùng",
+    "pagination": {
+      "showing": "Hiển thị {{start}}–{{end}} trên {{total}} kết quả",
+      "prev": "Trang trước",
+      "next": "Trang sau",
+      "pageInfo": "Trang {{page}} / {{totalPages}}"
+    },
+    "empty": {
+      "title": "Không có dữ liệu",
+      "description": "Chưa có dữ liệu để hiển thị."
+    },
+    "error": {
+      "title": "Không thể tải dữ liệu",
+      "description": "Đã xảy ra lỗi khi tải dữ liệu. Vui lòng thử lại."
+    },
+    "success": {
+      "saved": "Lưu thành công.",
+      "created": "Tạo mới thành công.",
+      "deleted": "Xóa thành công.",
+      "updated": "Cập nhật thành công."
+    }
+  },
+  "shell": {
+    "brandTagline": "Nền tảng vận hành",
+    "sectionMain": "Không gian làm việc",
+    "sectionAdmin": "Quản trị hệ thống",
+    "systemStatus": "Hệ thống ổn định",
+    "version": "Phiên bản 1.0",
+    "userMenu": {
+      "profile": "Hồ sơ cá nhân",
+      "logout": "Đăng xuất",
+      "roleFallback": "Thành viên"
+    },
+    "openSidebar": "Mở thanh điều hướng",
+    "closeSidebar": "Đóng thanh điều hướng",
+    "sessionExpired": "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
+    "logoutSuccess": "Bạn đã đăng xuất khỏi hệ thống."
+  },
+  "nav": {
+    "home": "Tổng quan",
+    "profile": "Hồ sơ cá nhân",
+    "users": "Người dùng",
+    "roles": "Vai trò",
+    "permissions": "Quyền"
+  },
+  "home": {
+    "eyebrow": "Bảng điều khiển",
+    "greeting": {
+      "morning": "Chào buổi sáng, {{name}}",
+      "afternoon": "Chào buổi chiều, {{name}}",
+      "evening": "Chào buổi tối, {{name}}"
+    },
+    "subtitle": "Tổng quan nhanh hoạt động tài khoản và phân quyền của hệ thống VAOPS.",
+    "lastUpdated": "Cập nhật lúc {{time}}",
+    "refresh": "Làm mới dữ liệu",
+    "kpi": {
+      "usersTotal": "Tổng người dùng",
+      "usersTotalHint": "{{active}} hoạt động · {{inactive}} vô hiệu",
+      "usersActive": "Đang hoạt động",
+      "usersActiveHint": "Tỷ lệ hoạt động {{rate}}%",
+      "roles": "Vai trò",
+      "rolesHint": "Nhóm quyền trong hệ thống",
+      "permissions": "Quyền",
+      "permissionsHint": "Quyền chi tiết được định nghĩa"
+    },
+    "roleDistribution": {
+      "title": "Phân bổ vai trò",
+      "subtitle": "Số lượng người dùng theo từng vai trò",
+      "users": "{{count}} người dùng",
+      "empty": "Chưa có dữ liệu phân bổ vai trò",
+      "total": "Tổng cộng"
+    },
+    "recentUsers": {
+      "title": "Người dùng mới",
+      "subtitle": "Tài khoản được tạo gần đây",
+      "empty": "Chưa có người dùng mới",
+      "joined": "Tham gia {{time}}",
+      "viewAll": "Xem tất cả"
+    },
+    "recentLogins": {
+      "title": "Đăng nhập gần đây",
+      "subtitle": "Hoạt động đăng nhập mới nhất",
+      "empty": "Chưa có hoạt động đăng nhập",
+      "loginAt": "Đăng nhập {{time}}"
+    },
+    "quickActions": {
+      "title": "Thao tác nhanh",
+      "subtitle": "Truy cập nhanh các chức năng thường dùng",
+      "profileTitle": "Cập nhật hồ sơ",
+      "profileDesc": "Đổi tên hiển thị, ảnh đại diện và mật khẩu",
+      "usersTitle": "Quản lý người dùng",
+      "usersDesc": "Tạo tài khoản, phân vai trò và trạng thái",
+      "rolesTitle": "Quản lý vai trò",
+      "rolesDesc": "Thiết lập vai trò và gán quyền",
+      "permissionsTitle": "Danh mục quyền",
+      "permissionsDesc": "Xem và cấu hình quyền hệ thống"
+    },
+    "status": {
+      "active": "Đang hoạt động",
+      "inactive": "Vô hiệu"
+    },
+    "error": {
+      "title": "Không thể tải tổng quan",
+      "message": "Không kết nối được dữ liệu tổng quan. Vui lòng thử lại."
+    }
+  },
+  "profile": {
+    "eyebrow": "Tài khoản",
+    "title": "Hồ sơ cá nhân",
+    "subtitle": "Quản lý thông tin hiển thị, bảo mật và trạng thái tài khoản của bạn.",
+    "loading": "Đang tải hồ sơ...",
+    "error": {
+      "title": "Không thể tải hồ sơ",
+      "message": "Không thể tải thông tin hồ sơ. Vui lòng thử lại."
+    },
+    "summary": {
+      "memberSince": "Thành viên từ",
+      "lastLogin": "Đăng nhập gần nhất",
+      "lastUpdated": "Cập nhật gần nhất",
+      "accountId": "Mã tài khoản",
+      "copyId": "Sao chép mã tài khoản",
+      "copied": "Đã sao chép mã tài khoản.",
+      "active": "Đang hoạt động",
+      "inactive": "Vô hiệu",
+      "noRoles": "Chưa được gán vai trò",
+      "noDisplayName": "Chưa đặt tên hiển thị"
+    },
+    "edit": {
+      "title": "Thông tin cá nhân",
+      "subtitle": "Cập nhật tên hiển thị và ảnh đại diện hiển thị trong hệ thống.",
+      "preview": "Xem trước",
+      "previewHint": "Đây là cách hồ sơ của bạn hiển thị với mọi người.",
+      "displayName": "Tên hiển thị",
+      "displayNamePlaceholder": "Nhập tên hiển thị của bạn",
+      "displayNameRequired": "Vui lòng nhập tên hiển thị.",
+      "displayNameTooLong": "Tên hiển thị không được vượt quá 120 ký tự.",
+      "avatarUrl": "Đường dẫn ảnh đại diện",
+      "avatarUrlPlaceholder": "https://example.com/avatar.jpg",
+      "avatarUrlInvalid": "Đường dẫn ảnh phải bắt đầu bằng http://, https:// hoặc /.",
+      "avatarUrlTooLong": "Đường dẫn ảnh quá dài (tối đa 1024 ký tự).",
+      "avatarUrlHint": "Để trống để sử dụng ảnh chữ cái đầu từ tên hiển thị.",
+      "save": "Lưu thay đổi",
+      "saving": "Đang lưu...",
+      "reset": "Hoàn tác",
+      "unchanged": "Không có thay đổi để lưu.",
+      "saveSuccess": "Cập nhật hồ sơ thành công.",
+      "saveError": "Không thể cập nhật hồ sơ. Vui lòng thử lại.",
+      "avatarUrlRequired": "Vui lòng nhập đường dẫn ảnh hoặc để trống."
+    },
+    "password": {
+      "title": "Đổi mật khẩu",
+      "subtitle": "Sử dụng mật khẩu mạnh gồm ít nhất 8 ký tự và không dùng lại mật khẩu cũ.",
+      "old": "Mật khẩu hiện tại",
+      "oldPlaceholder": "Nhập mật khẩu hiện tại",
+      "oldRequired": "Vui lòng nhập mật khẩu hiện tại.",
+      "new": "Mật khẩu mới",
+      "newPlaceholder": "Nhập mật khẩu mới",
+      "newRequired": "Vui lòng nhập mật khẩu mới.",
+      "newTooShort": "Mật khẩu mới phải có ít nhất 8 ký tự.",
+      "newTooLong": "Mật khẩu mới không được vượt quá 256 ký tự.",
+      "newSameAsOld": "Mật khẩu mới phải khác mật khẩu hiện tại.",
+      "confirm": "Xác nhận mật khẩu mới",
+      "confirmPlaceholder": "Nhập lại mật khẩu mới",
+      "confirmRequired": "Vui lòng xác nhận mật khẩu mới.",
+      "confirmMismatch": "Mật khẩu xác nhận không khớp.",
+      "submit": "Cập nhật mật khẩu",
+      "submitting": "Đang cập nhật...",
+      "success": "Đổi mật khẩu thành công.",
+      "strength": {
+        "label": "Độ mạnh mật khẩu",
+        "weak": "Yếu",
+        "fair": "Trung bình",
+        "good": "Tốt",
+        "strong": "Mạnh"
+      },
+      "rules": {
+        "title": "Yêu cầu mật khẩu",
+        "length": "Tối thiểu 8 ký tự",
+        "case": "Có chữ hoa và chữ thường",
+        "number": "Có ít nhất 1 chữ số",
+        "symbol": "Có ký tự đặc biệt"
+      }
+    },
+    "security": {
+      "title": "Bảo mật & phiên làm việc",
+      "subtitle": "Thông tin về phiên đăng nhập và trạng thái bảo mật tài khoản.",
+      "status": "Trạng thái tài khoản",
+      "lastLogin": "Đăng nhập gần nhất",
+      "lastUpdated": "Cập nhật hồ sơ gần nhất",
+      "session": "Phiên làm việc",
+      "sessionValue": "Được bảo vệ bằng cookie HttpOnly",
+      "roleCount": "Vai trò được gán",
+      "permissionCount": "Quyền hiệu lực",
+      "since": "Tài khoản được tạo lúc"
+    },
+    "danger": {
+      "title": "Vùng nguy hiểm",
+      "subtitle": "Hành động này không thể hoàn tác.",
+      "deleteTitle": "Xóa tài khoản của tôi",
+      "deleteDescription": "Tài khoản sẽ bị vô hiệu hóa vĩnh viễn và bạn sẽ bị đăng xuất khỏi hệ thống ngay lập tức.",
+      "deleteButton": "Xóa tài khoản",
+      "deleting": "Đang xóa...",
+      "confirmTitle": "Xóa tài khoản?",
+      "confirmMessage": "Bạn có chắc chắn muốn xóa tài khoản của mình? Hành động này không thể hoàn tác và bạn sẽ bị đăng xuất ngay lập tức.",
+      "confirmYes": "Xóa vĩnh viễn",
+      "confirmNo": "Giữ lại tài khoản",
+      "success": "Tài khoản đã được xóa. Bạn đã được đăng xuất.",
+      "error": "Không thể xóa tài khoản. Vui lòng thử lại."
+    }
+  },
+  "users": {
+    "eyebrow": "Quản trị",
+    "title": "Người dùng",
+    "subtitle": "Quản lý tài khoản, vai trò và trạng thái hoạt động của người dùng.",
+    "add": "Thêm người dùng",
+    "searchPlaceholder": "Tìm theo tên hoặc tài khoản...",
+    "filters": {
+      "status": "Trạng thái",
+      "sort": "Sắp xếp",
+      "sortNewest": "Mới nhất",
+      "sortOldest": "Cũ nhất",
+      "sortName": "Tên tài khoản (A–Z)",
+      "sortLastLogin": "Đăng nhập gần nhất",
+      "results": "{{total}} người dùng"
+    },
+    "table": {
+      "user": "Người dùng",
+      "roles": "Vai trò",
+      "status": "Trạng thái",
+      "lastLogin": "Đăng nhập gần nhất",
+      "createdAt": "Ngày tạo",
+      "actions": "Thao tác",
+      "noRoles": "Chưa có vai trò",
+      "moreRoles": "+{{count}}"
+    },
+    "actions": {
+      "view": "Xem chi tiết",
+      "edit": "Chỉnh sửa",
+      "roles": "Phân vai trò",
+      "deactivate": "Vô hiệu hóa",
+      "activate": "Kích hoạt",
+      "delete": "Xóa người dùng",
+      "self": "Không thể thực hiện trên tài khoản của chính bạn"
+    },
+    "empty": {
+      "title": "Không có người dùng",
+      "message": "Không tìm thấy người dùng phù hợp với bộ lọc hiện tại.",
+      "clear": "Xóa bộ lọc"
+    },
+    "error": {
+      "title": "Không thể tải người dùng",
+      "message": "Đã xảy ra lỗi khi tải danh sách người dùng. Vui lòng thử lại."
+    },
+    "create": {
+      "title": "Thêm người dùng mới",
+      "subtitle": "Tạo tài khoản mới và gán vai trò ban đầu.",
+      "accountName": "Tên tài khoản",
+      "accountNamePlaceholder": "VD: nguyen.van.a",
+      "accountNameRequired": "Vui lòng nhập tên tài khoản.",
+      "accountNameInvalid": "Tên tài khoản gồm 3–64 ký tự chữ, số, dấu chấm, gạch dưới hoặc gạch nối.",
+      "password": "Mật khẩu ban đầu",
+      "passwordPlaceholder": "Tối thiểu 8 ký tự",
+      "passwordRequired": "Vui lòng nhập mật khẩu.",
+      "passwordTooShort": "Mật khẩu phải có ít nhất 8 ký tự.",
+      "passwordTooLong": "Mật khẩu không được vượt quá 256 ký tự.",
+      "displayName": "Tên hiển thị",
+      "displayNamePlaceholder": "VD: Nguyễn Văn A",
+      "displayNameRequired": "Vui lòng nhập tên hiển thị.",
+      "displayNameTooLong": "Tên hiển thị tối đa 120 ký tự.",
+      "avatarUrl": "Ảnh đại diện (URL)",
+      "avatarUrlPlaceholder": "https://example.com/avatar.jpg",
+      "avatarUrlInvalid": "Đường dẫn ảnh phải bắt đầu bằng http://, https:// hoặc /.",
+      "roles": "Vai trò",
+      "rolesHint": "Nếu bỏ trống, người dùng sẽ nhận vai trò mặc định USER.",
+      "active": "Kích hoạt tài khoản ngay",
+      "submit": "Tạo người dùng",
+      "submitting": "Đang tạo...",
+      "success": "Đã tạo người dùng {{name}}.",
+      "error": "Không thể tạo người dùng. Vui lòng kiểm tra thông tin và thử lại."
+    },
+    "edit": {
+      "title": "Chỉnh sửa người dùng",
+      "subtitle": "Cập nhật thông tin hiển thị của {{name}}.",
+      "displayName": "Tên hiển thị",
+      "displayNamePlaceholder": "Nhập tên hiển thị",
+      "displayNameRequired": "Vui lòng nhập tên hiển thị.",
+      "displayNameTooLong": "Tên hiển thị tối đa 120 ký tự.",
+      "avatarUrl": "Ảnh đại diện (URL)",
+      "avatarUrlPlaceholder": "https://example.com/avatar.jpg",
+      "avatarUrlInvalid": "Đường dẫn ảnh phải bắt đầu bằng http://, https:// hoặc /.",
+      "submit": "Lưu thay đổi",
+      "submitting": "Đang lưu...",
+      "success": "Đã cập nhật người dùng {{name}}."
+    },
+    "detail": {
+      "title": "Chi tiết người dùng",
+      "accountName": "Tên tài khoản",
+      "displayName": "Tên hiển thị",
+      "status": "Trạng thái",
+      "roles": "Vai trò",
+      "userId": "Mã người dùng",
+      "createdAt": "Ngày tạo",
+      "updatedAt": "Cập nhật gần nhất",
+      "lastLogin": "Đăng nhập gần nhất",
+      "neverLogin": "Chưa đăng nhập lần nào",
+      "close": "Đóng",
+      "loadError": "Không thể tải chi tiết người dùng."
+    },
+    "rolesModal": {
+      "title": "Phân vai trò",
+      "subtitle": "Chọn vai trò cho {{name}}. Thay đổi sẽ được áp dụng khi bạn lưu.",
+      "searchPlaceholder": "Tìm vai trò...",
+      "current": "Hiện tại",
+      "selected": "Đã chọn {{count}}",
+      "selectAll": "Chọn tất cả",
+      "clearAll": "Bỏ chọn tất cả",
+      "noRoles": "Không có vai trò khả dụng.",
+      "noRoleReadPermission": "Bạn cần quyền ROLE:READ để xem và phân vai trò.",
+      "loadError": "Không thể tải danh sách vai trò.",
+      "submit": "Lưu vai trò",
+      "submitting": "Đang lưu...",
+      "success": "Đã cập nhật vai trò cho {{name}}.",
+      "noChanges": "Không có thay đổi vai trò."
+    },
+    "statusModal": {
+      "deactivateTitle": "Vô hiệu hóa người dùng?",
+      "deactivateMessage": "{{name}} sẽ không thể đăng nhập cho đến khi được kích hoạt lại.",
+      "deactivateYes": "Vô hiệu hóa",
+      "activateTitle": "Kích hoạt người dùng?",
+      "activateMessage": "{{name}} sẽ có thể đăng nhập vào hệ thống trở lại.",
+      "activateYes": "Kích hoạt",
+      "deactivateSuccess": "Đã vô hiệu hóa {{name}}.",
+      "activateSuccess": "Đã kích hoạt {{name}}."
+    },
+    "delete": {
+      "title": "Xóa người dùng?",
+      "message": "Tài khoản {{name}} sẽ bị xóa mềm và không thể đăng nhập. Bạn có chắc chắn?",
+      "confirm": "Xóa người dùng",
+      "cancel": "Hủy",
+      "success": "Đã xóa người dùng {{name}}."
+    }
+  },
+  "roles": {
+    "eyebrow": "Quản trị",
+    "title": "Vai trò",
+    "subtitle": "Thiết lập vai trò và kiểm soát bộ quyền được gán cho từng vai trò.",
+    "add": "Thêm vai trò",
+    "searchPlaceholder": "Tìm theo mã hoặc mô tả...",
+    "filters": {
+      "status": "Trạng thái",
+      "sort": "Sắp xếp",
+      "sortCodeAsc": "Mã vai trò (A–Z)",
+      "sortCodeDesc": "Mã vai trò (Z–A)",
+      "sortNewest": "Mới nhất",
+      "results": "{{total}} vai trò"
+    },
+    "table": {
+      "role": "Vai trò",
+      "description": "Mô tả",
+      "permissions": "Quyền",
+      "status": "Trạng thái",
+      "updatedAt": "Cập nhật",
+      "actions": "Thao tác",
+      "permissionCount": "{{count}} quyền",
+      "noDescription": "Chưa có mô tả"
+    },
+    "actions": {
+      "permissions": "Phân quyền",
+      "edit": "Chỉnh sửa",
+      "delete": "Xóa vai trò"
+    },
+    "empty": {
+      "title": "Không có vai trò",
+      "message": "Không tìm thấy vai trò phù hợp với bộ lọc hiện tại.",
+      "clear": "Xóa bộ lọc"
+    },
+    "error": {
+      "title": "Không thể tải vai trò",
+      "message": "Đã xảy ra lỗi khi tải danh sách vai trò. Vui lòng thử lại."
+    },
+    "form": {
+      "createTitle": "Thêm vai trò mới",
+      "createSubtitle": "Tạo vai trò mới để nhóm các quyền theo chức năng.",
+      "editTitle": "Chỉnh sửa vai trò",
+      "editSubtitle": "Cập nhật mã và mô tả vai trò.",
+      "code": "Mã vai trò",
+      "codePlaceholder": "VD: OPERATIONS",
+      "codeRequired": "Vui lòng nhập mã vai trò.",
+      "codeInvalid": "Mã vai trò chỉ gồm chữ in hoa, số và dấu gạch dưới (2–64 ký tự).",
+      "description": "Mô tả",
+      "descriptionPlaceholder": "Mô tả chức năng của vai trò",
+      "descriptionTooLong": "Mô tả tối đa 1024 ký tự.",
+      "createSubmit": "Tạo vai trò",
+      "editSubmit": "Lưu thay đổi",
+      "submitting": "Đang lưu...",
+      "createSuccess": "Đã tạo vai trò {{code}}.",
+      "editSuccess": "Đã cập nhật vai trò {{code}}."
+    },
+    "delete": {
+      "title": "Xóa vai trò?",
+      "message": "Vai trò {{code}} sẽ bị xóa mềm. Người dùng và quyền liên quan sẽ không còn vai trò này. Bạn có chắc chắn?",
+      "confirm": "Xóa vai trò",
+      "cancel": "Hủy",
+      "success": "Đã xóa vai trò {{code}}."
+    },
+    "matrix": {
+      "title": "Phân quyền cho vai trò",
+      "subtitle": "Chọn các quyền sẽ được gán cho {{code}}.",
+      "searchPlaceholder": "Tìm theo mã quyền hoặc mô tả...",
+      "selected": "Đã chọn {{count}} / {{total}} quyền",
+      "selectAll": "Chọn tất cả",
+      "clearAll": "Bỏ chọn tất cả",
+      "selectGroup": "Chọn tất cả quyền thuộc {{resource}}",
+      "noPermissions": "Chưa có quyền nào trong hệ thống.",
+      "noResults": "Không tìm thấy quyền phù hợp.",
+      "loadError": "Không thể tải danh sách quyền.",
+      "current": "Hiện tại",
+      "submit": "Lưu phân quyền",
+      "submitting": "Đang lưu...",
+      "success": "Đã cập nhật quyền cho vai trò {{code}}.",
+      "noChanges": "Không có thay đổi quyền nào."
+    }
+  },
+  "permissions": {
+    "eyebrow": "Quản trị",
+    "title": "Quyền",
+    "subtitle": "Danh mục quyền chi tiết theo tài nguyên và hành động trong hệ thống.",
+    "add": "Thêm quyền",
+    "searchPlaceholder": "Tìm theo mã, tài nguyên hoặc mô tả...",
+    "filters": {
+      "resource": "Tài nguyên",
+      "action": "Hành động",
+      "allResources": "Tất cả tài nguyên",
+      "allActions": "Tất cả hành động",
+      "results": "{{total}} quyền"
+    },
+    "table": {
+      "permission": "Mã quyền",
+      "resource": "Tài nguyên",
+      "action": "Hành động",
+      "description": "Mô tả",
+      "status": "Trạng thái",
+      "updatedAt": "Cập nhật",
+      "actions": "Thao tác",
+      "noDescription": "Chưa có mô tả"
+    },
+    "actions": {
+      "edit": "Chỉnh sửa",
+      "delete": "Xóa quyền"
+    },
+    "empty": {
+      "title": "Không có quyền",
+      "message": "Không tìm thấy quyền phù hợp với bộ lọc hiện tại.",
+      "clear": "Xóa bộ lọc"
+    },
+    "error": {
+      "title": "Không thể tải quyền",
+      "message": "Đã xảy ra lỗi khi tải danh sách quyền. Vui lòng thử lại."
+    },
+    "form": {
+      "createTitle": "Thêm quyền mới",
+      "createSubtitle": "Định nghĩa quyền mới theo tài nguyên và hành động.",
+      "editTitle": "Chỉnh sửa quyền",
+      "editSubtitle": "Cập nhật tài nguyên, hành động và mô tả cho quyền.",
+      "resource": "Tài nguyên",
+      "resourcePlaceholder": "VD: USER",
+      "resourceRequired": "Vui lòng nhập tài nguyên.",
+      "resourceInvalid": "Tài nguyên chỉ gồm chữ in hoa, số và dấu gạch dưới (2–64 ký tự).",
+      "action": "Hành động",
+      "actionPlaceholder": "VD: READ",
+      "actionRequired": "Vui lòng nhập hành động.",
+      "actionInvalid": "Hành động chỉ gồm chữ in hoa, số và dấu gạch dưới (2–64 ký tự).",
+      "codePreview": "Mã quyền dự kiến",
+      "description": "Mô tả",
+      "descriptionPlaceholder": "Mô tả quyền này cho phép làm gì",
+      "descriptionTooLong": "Mô tả tối đa 1024 ký tự.",
+      "createSubmit": "Tạo quyền",
+      "editSubmit": "Lưu thay đổi",
+      "submitting": "Đang lưu...",
+      "createSuccess": "Đã tạo quyền {{code}}.",
+      "editSuccess": "Đã cập nhật quyền {{code}}."
+    },
+    "delete": {
+      "title": "Xóa quyền?",
+      "message": "Quyền {{code}} sẽ bị xóa mềm khỏi hệ thống và các vai trò đang sử dụng. Bạn có chắc chắn?",
+      "confirm": "Xóa quyền",
+      "cancel": "Hủy",
+      "success": "Đã xóa quyền {{code}}."
+    }
+  },
   "auth": {
     "avatar": {
       "alt": "Avatar"

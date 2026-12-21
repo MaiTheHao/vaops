@@ -1,0 +1,514 @@
+<div class="space-y-6">
+  <app-page-header
+    [eyebrow]="'roles.eyebrow' | translate"
+    [title]="'roles.title' | translate"
+    [subtitle]="'roles.subtitle' | translate"
+  >
+    @if (canCreate()) {
+      <button
+        type="button"
+        class="btn-primary"
+        data-testid="roles-create-btn"
+        (click)="openCreate()"
+      >
+        <svg lucidePlus class="size-4"></svg>
+        {{ 'roles.add' | translate }}
+      </button>
+    }
+  </app-page-header>
+
+  <section class="card">
+    <div
+      class="flex flex-col gap-3 border-b border-outline-variant p-4 sm:flex-row sm:flex-wrap sm:items-center"
+    >
+      <div class="relative min-w-0 flex-1 sm:min-w-[220px]">
+        <svg
+          lucideSearch
+          class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-outline"
+        ></svg>
+        <input
+          type="search"
+          name="keyword"
+          class="input-field pl-9"
+          data-testid="roles-search"
+          [ngModel]="keyword()"
+          (ngModelChange)="onKeywordChange($event)"
+          [ngModelOptions]="{ standalone: true }"
+          [placeholder]="'roles.searchPlaceholder' | translate"
+          [attr.aria-label]="'roles.searchPlaceholder' | translate"
+        />
+      </div>
+
+      <select
+        name="statusFilter"
+        class="input-field w-full sm:w-48"
+        data-testid="roles-status-filter"
+        [ngModel]="statusFilter()"
+        (ngModelChange)="onStatusFilterChange($event)"
+        [ngModelOptions]="{ standalone: true }"
+        [attr.aria-label]="'roles.filters.status' | translate"
+      >
+        <option value="all">{{ 'common.allStatuses' | translate }}</option>
+        <option value="active">{{ 'common.active' | translate }}</option>
+        <option value="inactive">{{ 'common.inactive' | translate }}</option>
+      </select>
+
+      <select
+        name="sortKey"
+        class="input-field w-full sm:w-52"
+        data-testid="roles-sort"
+        [ngModel]="sortKey()"
+        (ngModelChange)="onSortChange($event)"
+        [ngModelOptions]="{ standalone: true }"
+        [attr.aria-label]="'roles.filters.sort' | translate"
+      >
+        <option value="codeAsc">{{ 'roles.filters.sortCodeAsc' | translate }}</option>
+        <option value="codeDesc">{{ 'roles.filters.sortCodeDesc' | translate }}</option>
+        <option value="newest">{{ 'roles.filters.sortNewest' | translate }}</option>
+      </select>
+
+      <button
+        type="button"
+        class="btn-secondary"
+        data-testid="roles-refresh"
+        [attr.aria-label]="'common.refresh' | translate"
+        (click)="refresh()"
+      >
+        <svg lucideRefreshCw class="size-4" [class.animate-spin]="loading()"></svg>
+        <span class="hidden sm:inline">{{ 'common.refresh' | translate }}</span>
+      </button>
+    </div>
+
+    <div
+      class="flex items-center justify-between gap-2 border-b border-outline-variant bg-surface-container-low/40 px-4 py-2"
+    >
+      <p class="text-xs text-secondary" data-testid="roles-results-count">
+        {{ 'roles.filters.results' | translate: { total: totalElements() } }}
+      </p>
+    </div>
+
+    <div class="overflow-x-auto" data-testid="roles-table">
+      <table class="w-full min-w-[880px] border-collapse">
+        <thead>
+          <tr>
+            <th class="table-head">{{ 'roles.table.role' | translate }}</th>
+            <th class="table-head">{{ 'roles.table.description' | translate }}</th>
+            <th class="table-head">{{ 'roles.table.permissions' | translate }}</th>
+            <th class="table-head">{{ 'roles.table.status' | translate }}</th>
+            <th class="table-head">{{ 'roles.table.updatedAt' | translate }}</th>
+            <th class="table-head text-right">{{ 'roles.table.actions' | translate }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (loading() && roles().length === 0) {
+            @for (row of skeletonRows; track row) {
+              <tr>
+                @for (cell of skeletonCells; track cell) {
+                  <td class="table-cell">
+                    <div
+                      class="h-4 w-full max-w-[160px] animate-pulse rounded bg-surface-container-high"
+                    ></div>
+                  </td>
+                }
+              </tr>
+            }
+          } @else if (loadError() && roles().length === 0) {
+            <tr>
+              <td colspan="6" class="table-cell py-10 text-center">
+                <div class="flex flex-col items-center justify-center gap-3">
+                  <svg lucideCircleAlert class="size-8 text-error"></svg>
+                  <div>
+                    <p class="font-headline-md text-base font-semibold text-primary">
+                      {{ 'roles.error.title' | translate }}
+                    </p>
+                    <p class="mt-1 text-sm text-on-secondary-container">
+                      {{ 'roles.error.message' | translate }}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    class="btn-secondary"
+                    data-testid="roles-retry"
+                    (click)="refresh()"
+                  >
+                    <svg lucideRefreshCw class="size-4"></svg>
+                    {{ 'common.retry' | translate }}
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @else if (roles().length === 0) {
+            <tr>
+              <td colspan="6" class="p-0">
+                <app-empty-state
+                  [title]="'roles.empty.title' | translate"
+                  [message]="'roles.empty.message' | translate"
+                >
+                  @if (hasActiveFilters()) {
+                    <button
+                      type="button"
+                      class="btn-secondary"
+                      data-testid="roles-empty-clear"
+                      (click)="clearFilters()"
+                    >
+                      {{ 'roles.empty.clear' | translate }}
+                    </button>
+                  }
+                </app-empty-state>
+              </td>
+            </tr>
+          } @else {
+            @for (role of roles(); track role.id) {
+              <tr
+                data-testid="role-row"
+                [attr.data-role-id]="role.id"
+                [attr.data-role-code]="role.code"
+                class="transition-colors hover:bg-surface-container-low/60"
+              >
+                <td class="table-cell">
+                  <span [class]="'pill ' + roleBadgeClass(role.code)">{{ role.code }}</span>
+                </td>
+                <td class="table-cell">
+                  @if (role.description) {
+                    <span
+                      class="line-clamp-2 text-sm text-on-secondary-container"
+                      [attr.title]="role.description"
+                    >
+                      {{ role.description }}
+                    </span>
+                  } @else {
+                    <span class="text-sm text-outline">
+                      {{ 'roles.table.noDescription' | translate }}
+                    </span>
+                  }
+                </td>
+                <td class="table-cell">
+                  <span
+                    class="pill border-outline-variant bg-surface-container-low text-on-secondary-container"
+                  >
+                    <svg lucideKeyRound class="size-3.5"></svg>
+                    {{
+                      'roles.table.permissionCount'
+                        | translate: { count: permissionCount(role) }
+                    }}
+                  </span>
+                </td>
+                <td class="table-cell">
+                  <span [class]="'pill ' + statusPillClass(role.active)">
+                    <span
+                      [class]="'size-1.5 rounded-full ' + statusDotClass(role.active)"
+                      aria-hidden="true"
+                    ></span>
+                    {{ statusLabelKey(role.active) | translate }}
+                  </span>
+                </td>
+                <td class="table-cell whitespace-nowrap">
+                  {{ role.updatedAt | appDate: language.currentLang() : 'datetime' }}
+                </td>
+                <td class="table-cell">
+                  <div class="flex items-center justify-end gap-1.5">
+                    @if (canManagePermissions()) {
+                      <button
+                        type="button"
+                        class="btn-icon"
+                        data-testid="role-permissions-btn"
+                        [attr.aria-label]="'roles.actions.permissions' | translate"
+                        [attr.title]="'roles.actions.permissions' | translate"
+                        (click)="openMatrix(role)"
+                      >
+                        <svg lucideKeyRound class="size-4"></svg>
+                      </button>
+                    }
+                    @if (canUpdate()) {
+                      <button
+                        type="button"
+                        class="btn-icon"
+                        data-testid="role-edit-btn"
+                        [attr.aria-label]="'roles.actions.edit' | translate"
+                        [attr.title]="'roles.actions.edit' | translate"
+                        (click)="openEdit(role)"
+                      >
+                        <svg lucidePencil class="size-4"></svg>
+                      </button>
+                    }
+                    @if (canDelete()) {
+                      <button
+                        type="button"
+                        class="btn-icon text-error hover:text-error"
+                        data-testid="role-delete-btn"
+                        [attr.aria-label]="'roles.actions.delete' | translate"
+                        [attr.title]="'roles.actions.delete' | translate"
+                        (click)="requestDelete(role)"
+                      >
+                        <svg lucideTrash2 class="size-4"></svg>
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <app-pagination
+      [page]="page()"
+      [totalPages]="totalPages()"
+      [totalElements]="totalElements()"
+      [size]="pageSize"
+      [disabled]="loading()"
+      (pageChange)="page.set($event)"
+    />
+  </section>
+</div>
+
+<app-modal
+  data-testid="role-form-modal"
+  [open]="formOpen()"
+  [title]="formTitle()"
+  [subtitle]="formSubtitle()"
+  size="md"
+  [busy]="formSaving()"
+  (closed)="closeForm()"
+>
+  <form id="role-form" class="grid gap-4" novalidate (ngSubmit)="submitForm()">
+    <div>
+      <label for="role-code-input" class="field-label">
+        {{ 'roles.form.code' | translate }}
+      </label>
+      <input
+        id="role-code-input"
+        name="code"
+        type="text"
+        class="input-field"
+        data-testid="role-code-input"
+        autocomplete="off"
+        [class.input-field-error]="codeError() !== null"
+        [ngModel]="code()"
+        (ngModelChange)="code.set($event)"
+        (blur)="onCodeBlur()"
+        [placeholder]="'roles.form.codePlaceholder' | translate"
+        [attr.aria-invalid]="codeError() ? 'true' : null"
+        [attr.aria-describedby]="codeError() ? 'role-code-error' : null"
+      />
+      @if (codeError(); as error) {
+        <p id="role-code-error" class="field-error">{{ error | translate }}</p>
+      }
+    </div>
+
+    <div>
+      <label for="role-description-input" class="field-label">
+        {{ 'roles.form.description' | translate }}
+      </label>
+      <textarea
+        id="role-description-input"
+        name="description"
+        rows="4"
+        class="input-field min-h-24 resize-y"
+        data-testid="role-description-input"
+        [class.input-field-error]="descriptionError() !== null"
+        [ngModel]="description()"
+        (ngModelChange)="description.set($event)"
+        (blur)="onDescriptionBlur()"
+        [placeholder]="'roles.form.descriptionPlaceholder' | translate"
+        [attr.aria-invalid]="descriptionError() ? 'true' : null"
+        [attr.aria-describedby]="descriptionError() ? 'role-description-error' : null"
+      ></textarea>
+      @if (descriptionError(); as error) {
+        <p id="role-description-error" class="field-error">{{ error | translate }}</p>
+      }
+    </div>
+  </form>
+
+  <div modalFooter class="flex w-full justify-end gap-2">
+    <button
+      type="button"
+      class="btn-secondary"
+      data-testid="role-form-cancel"
+      [disabled]="formSaving()"
+      (click)="closeForm()"
+    >
+      {{ 'common.cancel' | translate }}
+    </button>
+    <button
+      type="submit"
+      form="role-form"
+      class="btn-primary"
+      data-testid="role-submit-btn"
+      [disabled]="formSaving()"
+    >
+      @if (formSaving()) {
+        <svg lucideLoaderCircle class="size-4 animate-spin"></svg>
+      }
+      {{ formSubmitLabel() }}
+    </button>
+  </div>
+</app-modal>
+
+<app-modal
+  data-testid="role-permissions-modal"
+  [open]="matrixOpen()"
+  [title]="'roles.matrix.title' | translate"
+  [subtitle]="matrixSubtitle()"
+  size="xl"
+  [busy]="matrixSaving()"
+  (closed)="closeMatrix()"
+>
+  @if (matrixLoading()) {
+    <div class="flex flex-col items-center justify-center gap-3 py-12 text-sm text-secondary">
+      <svg lucideLoaderCircle class="size-6 animate-spin"></svg>
+      <span>{{ 'common.loading' | translate }}</span>
+    </div>
+  } @else if (matrixError()) {
+    <div class="flex flex-col items-center justify-center gap-3 py-12 text-center">
+      <svg lucideCircleAlert class="size-8 text-error"></svg>
+      <p class="text-sm text-on-secondary-container">{{ 'roles.matrix.loadError' | translate }}</p>
+      <button
+        type="button"
+        class="btn-secondary"
+        data-testid="matrix-retry"
+        (click)="retryMatrix()"
+      >
+        <svg lucideRefreshCw class="size-4"></svg>
+        {{ 'common.retry' | translate }}
+      </button>
+    </div>
+  } @else {
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <span class="text-xs text-secondary">
+        {{
+          'roles.matrix.selected'
+            | translate: { count: selectedCount(), total: totalCount() }
+        }}
+      </span>
+      <div class="flex items-center gap-1.5">
+        <button
+          type="button"
+          class="btn-ghost px-2.5 py-1.5 text-[11px]"
+          data-testid="matrix-select-all"
+          (click)="selectAll()"
+        >
+          <svg lucideListChecks class="size-3.5"></svg>
+          {{ 'roles.matrix.selectAll' | translate }}
+        </button>
+        <button
+          type="button"
+          class="btn-ghost px-2.5 py-1.5 text-[11px]"
+          data-testid="matrix-clear-all"
+          (click)="clearAll()"
+        >
+          <svg lucideX class="size-3.5"></svg>
+          {{ 'roles.matrix.clearAll' | translate }}
+        </button>
+      </div>
+    </div>
+
+    <div class="relative mt-3">
+      <svg
+        lucideSearch
+        class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-outline"
+      ></svg>
+      <input
+        type="search"
+        name="matrixSearch"
+        class="input-field pl-9"
+        data-testid="matrix-search"
+        [ngModel]="matrixSearch()"
+        (ngModelChange)="matrixSearch.set($event)"
+        [ngModelOptions]="{ standalone: true }"
+        [placeholder]="'roles.matrix.searchPlaceholder' | translate"
+        [attr.aria-label]="'roles.matrix.searchPlaceholder' | translate"
+      />
+    </div>
+
+    <div class="mt-4 max-h-[52vh] space-y-3 overflow-y-auto pr-1">
+      @if (filteredGroups().length === 0) {
+        <p class="py-8 text-center text-sm text-outline">
+          {{ 'roles.matrix.noResults' | translate }}
+        </p>
+      }
+      @for (group of filteredGroups(); track group.resource) {
+        <section class="border border-outline-variant bg-surface-container-lowest">
+          <header
+            class="flex items-center justify-between gap-3 border-b border-outline-variant bg-surface-container-low/70 px-3.5 py-2.5"
+          >
+            <label class="flex cursor-pointer items-center gap-2.5">
+              <input
+                type="checkbox"
+                class="h-4 w-4 accent-[#0a2540]"
+                [checked]="isGroupAllSelected(group.resource)"
+                [indeterminate]="isGroupIndeterminate(group.resource)"
+                (change)="onGroupCheckbox(group.resource, $event)"
+                [attr.aria-label]="
+                  'roles.matrix.selectGroup' | translate: { resource: group.resource }
+                "
+              />
+              <span
+                class="pill border-transparent bg-primary-container font-mono text-[11px] text-white"
+              >
+                {{ group.resource }}
+              </span>
+            </label>
+            <span class="text-[11px] text-outline">
+              {{ groupSelectedCount(group.resource) }}/{{ group.permissions.length }}
+            </span>
+          </header>
+          <div class="grid grid-cols-1 gap-x-4 gap-y-0.5 p-2 sm:grid-cols-2">
+            @for (perm of group.permissions; track perm.id) {
+              <label
+                class="flex cursor-pointer items-start gap-2.5 p-2 transition-colors hover:bg-surface-container-low"
+              >
+                <input
+                  type="checkbox"
+                  class="mt-0.5 h-4 w-4 accent-[#0a2540]"
+                  data-testid="matrix-permission-checkbox"
+                  [checked]="isPermissionSelected(perm.id)"
+                  (change)="onPermissionCheckbox(perm.id, $event)"
+                  [attr.aria-label]="perm.code"
+                />
+                <span class="min-w-0">
+                  <span class="block font-mono text-xs font-semibold text-primary">
+                    {{ perm.code }}
+                  </span>
+                  @if (perm.description) {
+                    <span
+                      class="block truncate text-[11px] text-outline"
+                      [attr.title]="perm.description"
+                    >
+                      {{ perm.description }}
+                    </span>
+                  }
+                </span>
+              </label>
+            }
+          </div>
+        </section>
+      }
+    </div>
+  }
+
+  <div modalFooter class="flex w-full flex-wrap items-center justify-end gap-2">
+    <button
+      type="button"
+      class="btn-secondary"
+      data-testid="role-permissions-cancel"
+      [disabled]="matrixSaving()"
+      (click)="closeMatrix()"
+    >
+      {{ 'common.cancel' | translate }}
+    </button>
+    <button
+      type="button"
+      class="btn-primary"
+      data-testid="role-permissions-save-btn"
+      [disabled]="matrixSaving() || !matrixDirty()"
+      (click)="saveMatrix()"
+    >
+      @if (matrixSaving()) {
+        <svg lucideLoaderCircle class="size-4 animate-spin"></svg>
+      }
+      {{ matrixSubmitLabel() }}
+    </button>
+  </div>
+</app-modal>

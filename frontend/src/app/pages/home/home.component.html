@@ -1,0 +1,455 @@
+<div class="flex flex-col gap-6" data-testid="home-page">
+  <section
+    class="relative overflow-hidden border border-outline-variant bg-surface-container-lowest p-5 sm:p-7"
+    aria-labelledby="home-greeting"
+  >
+    <span class="absolute inset-y-0 left-0 w-1 bg-primary-container" aria-hidden="true"></span>
+    <div class="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+      <div class="min-w-0">
+        <p
+          class="font-label-technical text-[11px] font-semibold uppercase tracking-[0.18em] text-secondary"
+        >
+          {{ 'home.eyebrow' | translate }}
+        </p>
+        <h1
+          id="home-greeting"
+          class="mt-1.5 font-headline-md text-2xl font-bold tracking-tight text-primary sm:text-3xl"
+        >
+          {{ greeting() }}
+        </h1>
+        <p class="mt-2 max-w-2xl text-sm leading-relaxed text-on-secondary-container">
+          {{ 'home.subtitle' | translate }}
+        </p>
+      </div>
+      <div class="flex shrink-0 flex-col items-stretch gap-2 sm:items-end">
+        <button
+          type="button"
+          class="btn-secondary"
+          data-testid="home-refresh"
+          [disabled]="loading()"
+          (click)="load()"
+        >
+          <svg
+            lucideRefreshCw
+            class="size-4"
+            [class.animate-spin]="loading()"
+            aria-hidden="true"
+          ></svg>
+          {{ 'home.refresh' | translate }}
+        </button>
+        @if (lastUpdatedText()) {
+          <span class="text-[11px] text-outline sm:text-right">
+            {{ 'home.lastUpdated' | translate: { time: lastUpdatedText() } }}
+          </span>
+        }
+      </div>
+    </div>
+  </section>
+
+  @if (loading() && !summary()) {
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-busy="true">
+      @for (i of skeletonItems; track i) {
+        <div class="card p-5">
+          <div class="h-10 w-10 animate-pulse bg-surface-container-high"></div>
+          <div class="mt-4 h-3 w-24 animate-pulse bg-surface-container-high"></div>
+          <div class="mt-2 h-8 w-16 animate-pulse bg-surface-container-high"></div>
+          <div class="mt-2 h-3 w-32 animate-pulse bg-surface-container-high"></div>
+        </div>
+      }
+    </div>
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
+      <div class="card h-64 animate-pulse bg-surface-container-low/60 lg:col-span-3"></div>
+      <div class="card h-64 animate-pulse bg-surface-container-low/60 lg:col-span-2"></div>
+    </div>
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div class="card h-56 animate-pulse bg-surface-container-low/60"></div>
+      <div class="card h-56 animate-pulse bg-surface-container-low/60"></div>
+    </div>
+  } @else if (loadError() && !summary()) {
+    <div
+      class="card flex flex-col items-center justify-center px-6 py-16 text-center"
+      data-testid="home-error"
+      role="alert"
+    >
+      <div
+        class="mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-error/20 bg-error-container/20 text-error"
+      >
+        <svg lucideCircleAlert class="size-6" aria-hidden="true"></svg>
+      </div>
+      <h2 class="font-headline-md text-base font-semibold text-primary">
+        {{ 'home.error.title' | translate }}
+      </h2>
+      <p class="mt-1 max-w-sm text-sm text-on-secondary-container">
+        {{ 'home.error.message' | translate }}
+      </p>
+      <button
+        type="button"
+        class="btn-primary mt-5"
+        data-testid="home-retry"
+        (click)="load()"
+      >
+        <svg lucideRefreshCw class="size-4" aria-hidden="true"></svg>
+        {{ 'common.retry' | translate }}
+      </button>
+    </div>
+  } @else if (summary()) {
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <article class="card p-5">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <p
+              class="font-label-technical text-[11px] font-semibold uppercase tracking-wider text-secondary"
+            >
+              {{ 'home.kpi.usersTotal' | translate }}
+            </p>
+            <p
+              class="mt-2 font-headline-md text-3xl font-bold tracking-tight text-primary"
+              data-testid="kpi-users-total"
+            >
+              {{ stats().total }}
+            </p>
+            <p class="mt-1.5 text-xs text-outline">
+              {{ 'home.kpi.usersTotalHint' | translate: { active: stats().active, inactive: stats().inactive } }}
+            </p>
+          </div>
+          <div
+            class="flex h-11 w-11 shrink-0 items-center justify-center border border-outline-variant bg-surface-container-low text-primary-container"
+            aria-hidden="true"
+          >
+            <svg lucideUsers class="size-5"></svg>
+          </div>
+        </div>
+      </article>
+
+      <article class="card p-5">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <p
+              class="font-label-technical text-[11px] font-semibold uppercase tracking-wider text-secondary"
+            >
+              {{ 'home.kpi.usersActive' | translate }}
+            </p>
+            <p
+              class="mt-2 font-headline-md text-3xl font-bold tracking-tight text-primary"
+              data-testid="kpi-users-active"
+            >
+              {{ stats().active }}
+            </p>
+            <p class="mt-1.5 text-xs text-outline">
+              {{ 'home.kpi.usersActiveHint' | translate: { rate: activeRate() } }}
+            </p>
+          </div>
+          <div
+            class="flex h-11 w-11 shrink-0 items-center justify-center border border-outline-variant bg-surface-container-low text-primary-container"
+            aria-hidden="true"
+          >
+            <svg lucideUserCheck class="size-5 text-emerald-600"></svg>
+          </div>
+        </div>
+      </article>
+
+      <article class="card p-5">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <p
+              class="font-label-technical text-[11px] font-semibold uppercase tracking-wider text-secondary"
+            >
+              {{ 'home.kpi.roles' | translate }}
+            </p>
+            <p
+              class="mt-2 font-headline-md text-3xl font-bold tracking-tight text-primary"
+              data-testid="kpi-roles"
+            >
+              {{ roleCount() }}
+            </p>
+            <p class="mt-1.5 text-xs text-outline">
+              {{ 'home.kpi.rolesHint' | translate }}
+            </p>
+          </div>
+          <div
+            class="flex h-11 w-11 shrink-0 items-center justify-center border border-outline-variant bg-surface-container-low text-primary-container"
+            aria-hidden="true"
+          >
+            <svg lucideShieldCheck class="size-5 text-amber-600"></svg>
+          </div>
+        </div>
+      </article>
+
+      <article class="card p-5">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <p
+              class="font-label-technical text-[11px] font-semibold uppercase tracking-wider text-secondary"
+            >
+              {{ 'home.kpi.permissions' | translate }}
+            </p>
+            <p
+              class="mt-2 font-headline-md text-3xl font-bold tracking-tight text-primary"
+              data-testid="kpi-permissions"
+            >
+              {{ permissionCount() }}
+            </p>
+            <p class="mt-1.5 text-xs text-outline">
+              {{ 'home.kpi.permissionsHint' | translate }}
+            </p>
+          </div>
+          <div
+            class="flex h-11 w-11 shrink-0 items-center justify-center border border-outline-variant bg-surface-container-low text-primary-container"
+            aria-hidden="true"
+          >
+            <svg lucideKeyRound class="size-5 text-sky-600"></svg>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
+      <section
+        class="card min-w-0 p-5 sm:p-6 lg:col-span-3"
+        data-testid="role-distribution"
+        aria-labelledby="home-role-distribution-title"
+      >
+        <header class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <h2
+              id="home-role-distribution-title"
+              class="font-headline-md text-base font-semibold text-primary"
+            >
+              {{ 'home.roleDistribution.title' | translate }}
+            </h2>
+            <p class="mt-0.5 text-xs text-outline">
+              {{ 'home.roleDistribution.subtitle' | translate }}
+            </p>
+          </div>
+          <span
+            class="pill whitespace-nowrap border-outline-variant bg-surface-container-low text-secondary"
+          >
+            {{ 'home.roleDistribution.total' | translate }}: {{ distributionTotal() }}
+          </span>
+        </header>
+
+        @if (distribution().length === 0) {
+          <div class="flex flex-col items-center justify-center gap-2 py-10 text-center">
+            <svg lucideShieldCheck class="size-8 text-outline/60" aria-hidden="true"></svg>
+            <p class="text-sm text-outline">{{ 'home.roleDistribution.empty' | translate }}</p>
+          </div>
+        } @else {
+          <ul class="mt-5 flex flex-col gap-4">
+            @for (item of distribution(); track item.roleId || item.roleCode) {
+              <li>
+                <div class="flex items-center justify-between gap-3">
+                  <div class="flex min-w-0 items-center gap-2">
+                    <span [class]="'pill ' + roleBadgeClass(item.roleCode)">
+                      {{ item.roleCode }}
+                    </span>
+                    <span class="hidden truncate text-xs text-outline sm:inline" [attr.title]="item.roleName">
+                      {{ item.roleName }}
+                    </span>
+                  </div>
+                  <div class="flex shrink-0 items-center gap-2 text-xs">
+                    <span class="whitespace-nowrap font-medium text-secondary">
+                      {{ 'home.roleDistribution.users' | translate: { count: item.userCount } }}
+                    </span>
+                    <span class="w-12 text-right text-outline">
+                      {{ formatPercent(item.percentage) }}
+                    </span>
+                  </div>
+                </div>
+                <div
+                  class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-surface-container-high"
+                  role="progressbar"
+                  [attr.aria-label]="item.roleCode"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  [attr.aria-valuenow]="clampedPercent(item.percentage)"
+                  data-testid="role-bar"
+                >
+                  <div
+                    class="h-full rounded-full transition-all duration-500"
+                    [class]="barClass(item.roleCode)"
+                    [style.width.%]="clampedPercent(item.percentage)"
+                  ></div>
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <section
+        class="card min-w-0 p-5 sm:p-6 lg:col-span-2"
+        data-testid="quick-actions"
+        aria-labelledby="home-quick-actions-title"
+      >
+        <header>
+          <h2
+            id="home-quick-actions-title"
+            class="font-headline-md text-base font-semibold text-primary"
+          >
+            {{ 'home.quickActions.title' | translate }}
+          </h2>
+          <p class="mt-0.5 text-xs text-outline">
+            {{ 'home.quickActions.subtitle' | translate }}
+          </p>
+        </header>
+
+        <div class="mt-4 flex flex-col gap-2">
+          @for (action of quickActions(); track action.key) {
+            <a
+              [routerLink]="action.route"
+              class="group flex items-start gap-3 border border-outline-variant bg-surface p-3.5 transition-all hover:border-primary/30 hover:bg-surface-container-low hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+              [attr.data-testid]="'quick-action-' + action.key"
+            >
+              <span
+                class="flex h-9 w-9 shrink-0 items-center justify-center [&_svg]:size-[18px]"
+                [class]="action.tint"
+                aria-hidden="true"
+              >
+                <ng-container *ngComponentOutlet="action.icon" />
+              </span>
+              <span class="min-w-0 flex-1">
+                <span class="block text-sm font-semibold text-primary">
+                  {{ action.titleKey | translate }}
+                </span>
+                <span class="mt-0.5 block text-xs leading-relaxed text-outline">
+                  {{ action.descKey | translate }}
+                </span>
+              </span>
+              <svg
+                lucideArrowRight
+                class="ml-auto mt-0.5 size-4 shrink-0 text-outline transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
+                aria-hidden="true"
+              ></svg>
+            </a>
+          }
+        </div>
+      </section>
+    </div>
+
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <section
+        class="card min-w-0 p-5 sm:p-6"
+        data-testid="recent-users"
+        aria-labelledby="home-recent-users-title"
+      >
+        <header class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <h2
+              id="home-recent-users-title"
+              class="font-headline-md text-base font-semibold text-primary"
+            >
+              {{ 'home.recentUsers.title' | translate }}
+            </h2>
+            <p class="mt-0.5 text-xs text-outline">
+              {{ 'home.recentUsers.subtitle' | translate }}
+            </p>
+          </div>
+          @if (canReadUsers()) {
+            <a
+              routerLink="/users"
+              class="whitespace-nowrap text-xs font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+            >
+              {{ 'home.recentUsers.viewAll' | translate }}
+            </a>
+          }
+        </header>
+
+        @if (recentUsers().length === 0) {
+          <div class="flex flex-col items-center justify-center gap-2 py-10 text-center">
+            <svg lucideUsers class="size-8 text-outline/60" aria-hidden="true"></svg>
+            <p class="text-sm text-outline">{{ 'home.recentUsers.empty' | translate }}</p>
+          </div>
+        } @else {
+          <ul class="mt-4 divide-y divide-outline-variant/70">
+            @for (user of recentUsers(); track user.id) {
+              <li
+                class="flex items-center gap-3 py-3"
+                [attr.data-testid]="'recent-user-' + user.id"
+              >
+                <app-avatar
+                  [src]="user.avatarUrl"
+                  [name]="user.displayName || user.accountName"
+                  size="md"
+                />
+                <div class="min-w-0 flex-1">
+                  <p class="truncate text-sm font-semibold text-primary">
+                    {{ user.displayName || user.accountName }}
+                  </p>
+                  @if (user.accountName) {
+                    <p class="truncate text-xs text-outline">{{ user.accountName }}</p>
+                  }
+                </div>
+                <div class="flex w-28 shrink-0 flex-col items-end gap-1 sm:w-auto">
+                  <span [class]="'pill ' + statusPillClass(user.active)">
+                    {{ (user.active ? 'common.active' : 'common.inactive') | translate }}
+                  </span>
+                  <span class="text-right text-[11px] leading-tight text-outline sm:whitespace-nowrap">
+                    {{ 'home.recentUsers.joined' | translate: { time: (user.createdAt | appDate: language.currentLang() : 'date') } }}
+                  </span>
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <section
+        class="card min-w-0 p-5 sm:p-6"
+        data-testid="recent-logins"
+        aria-labelledby="home-recent-logins-title"
+      >
+        <header>
+          <h2
+            id="home-recent-logins-title"
+            class="font-headline-md text-base font-semibold text-primary"
+          >
+            {{ 'home.recentLogins.title' | translate }}
+          </h2>
+          <p class="mt-0.5 text-xs text-outline">
+            {{ 'home.recentLogins.subtitle' | translate }}
+          </p>
+        </header>
+
+        @if (recentLogins().length === 0) {
+          <div class="flex flex-col items-center justify-center gap-2 py-10 text-center">
+            <svg lucideClock class="size-8 text-outline/60" aria-hidden="true"></svg>
+            <p class="text-sm text-outline">{{ 'home.recentLogins.empty' | translate }}</p>
+          </div>
+        } @else {
+          <ul class="mt-4 divide-y divide-outline-variant/70">
+            @for (user of recentLogins(); track user.id) {
+              <li
+                class="flex items-center gap-3 py-3"
+                [attr.data-testid]="'recent-login-' + user.id"
+              >
+                <app-avatar
+                  [src]="user.avatarUrl"
+                  [name]="user.displayName || user.accountName"
+                  size="md"
+                />
+                <div class="min-w-0 flex-1">
+                  <p class="truncate text-sm font-semibold text-primary">
+                    {{ user.displayName || user.accountName }}
+                  </p>
+                  @if (user.accountName) {
+                    <p class="truncate text-xs text-outline">{{ user.accountName }}</p>
+                  }
+                </div>
+                <span
+                  class="flex w-28 shrink-0 items-start justify-end gap-1.5 text-right text-xs leading-tight text-on-secondary-container sm:w-auto sm:items-center sm:whitespace-nowrap"
+                >
+                  <svg
+                    lucideClock
+                    class="mt-0.5 size-3.5 shrink-0 text-outline sm:mt-0"
+                    aria-hidden="true"
+                  ></svg>
+                  {{ 'home.recentLogins.loginAt' | translate: { time: (user.lastLoginAt | appDate: language.currentLang() : 'datetime') } }}
+                </span>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </div>
+  }
+</div>

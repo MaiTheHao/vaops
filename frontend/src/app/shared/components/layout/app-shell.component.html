@@ -1,0 +1,285 @@
+<div class="min-h-screen bg-background text-on-background lg:flex">
+  <!-- Desktop sidebar -->
+  <aside
+    class="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-white/5 bg-gradient-to-b from-primary via-primary to-primary-container lg:flex xl:w-72"
+  >
+    <ng-container *ngTemplateOutlet="sidebarContent"></ng-container>
+  </aside>
+
+  <!-- Mobile drawer -->
+  @if (mobileOpen()) {
+    <div class="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true">
+      <div
+        class="absolute inset-0 bg-primary/60 backdrop-blur-[2px]"
+        aria-hidden="true"
+        (click)="closeMobile()"
+      ></div>
+      <aside
+        class="relative flex h-full w-72 max-w-[85vw] flex-col bg-gradient-to-b from-primary via-primary to-primary-container shadow-2xl"
+      >
+        <ng-container *ngTemplateOutlet="sidebarContent"></ng-container>
+      </aside>
+    </div>
+  }
+
+  <div class="flex min-w-0 flex-1 flex-col">
+    <!-- Topbar -->
+    <header
+      class="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-outline-variant bg-surface-container-lowest/95 px-4 backdrop-blur sm:px-6 lg:px-8"
+    >
+      <button
+        type="button"
+        class="btn-icon lg:hidden"
+        [attr.aria-label]="'shell.openSidebar' | translate"
+        (click)="mobileOpen.set(true)"
+      >
+        <svg lucideMenu class="size-5"></svg>
+      </button>
+
+      <div class="min-w-0 flex-1">
+        <nav
+          class="hidden items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-outline sm:flex"
+          aria-label="Breadcrumb"
+        >
+          <span>VAOPS</span>
+          <span aria-hidden="true">/</span>
+          <span class="truncate text-secondary">{{ pageTitle() }}</span>
+        </nav>
+        <h2 class="truncate font-headline-md text-base font-bold text-primary sm:text-[15px]">
+          {{ pageTitle() }}
+        </h2>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Language switch -->
+        <div
+          class="flex items-center rounded-sm border border-outline-variant bg-surface-container-low p-0.5"
+          role="group"
+          [attr.aria-label]="'common.language.label' | translate"
+        >
+          <button
+            type="button"
+            data-testid="topbar-lang-vi"
+            [class]="langButtonClass(language.currentLang() === 'vi')"
+            [attr.aria-pressed]="language.currentLang() === 'vi'"
+            (click)="language.switchLang('vi')"
+          >
+            VI
+          </button>
+          <button
+            type="button"
+            data-testid="topbar-lang-en"
+            [class]="langButtonClass(language.currentLang() === 'en')"
+            [attr.aria-pressed]="language.currentLang() === 'en'"
+            (click)="language.switchLang('en')"
+          >
+            EN
+          </button>
+        </div>
+
+        <!-- User menu -->
+        <div class="relative">
+          <button
+            type="button"
+            data-testid="user-menu-btn"
+            class="flex items-center gap-2.5 rounded-sm border border-transparent px-1.5 py-1 text-left transition-colors hover:border-outline-variant hover:bg-surface-container-low sm:px-2"
+            [attr.aria-expanded]="userMenuOpen()"
+            aria-haspopup="menu"
+            [attr.aria-label]="'common.userMenu' | translate"
+            (click)="toggleUserMenu()"
+          >
+            <app-avatar [src]="identity.avatarUrl()" [name]="identity.displayName()" size="sm" />
+            <span class="hidden min-w-0 md:block">
+              <span
+                class="block max-w-[150px] truncate text-sm font-semibold leading-tight text-primary"
+              >
+                {{ identity.displayName() || ('shell.userMenu.roleFallback' | translate) }}
+              </span>
+              <span class="block max-w-[150px] truncate text-[11px] leading-tight text-outline">
+                &#64;{{ identity.accountName() }}
+              </span>
+            </span>
+            <svg
+              lucideChevronDown
+              class="hidden size-4 text-outline transition-transform md:block"
+              [class.rotate-180]="userMenuOpen()"
+            ></svg>
+          </button>
+
+          @if (userMenuOpen()) {
+            <div
+              class="fixed inset-0 z-30"
+              aria-hidden="true"
+              (click)="userMenuOpen.set(false)"
+            ></div>
+            <div
+              class="absolute right-0 z-40 mt-2 w-72 overflow-hidden rounded-sm border border-outline-variant bg-surface-container-lowest shadow-xl"
+              role="menu"
+            >
+              <div
+                class="flex items-center gap-3 border-b border-outline-variant bg-surface-container-low/60 px-4 py-4"
+              >
+                <app-avatar
+                  [src]="identity.avatarUrl()"
+                  [name]="identity.displayName()"
+                  size="md"
+                />
+                <div class="min-w-0">
+                  <p class="truncate text-sm font-semibold text-primary">
+                    {{ identity.displayName() || ('shell.userMenu.roleFallback' | translate) }}
+                  </p>
+                  <p class="truncate text-xs text-outline">&#64;{{ identity.accountName() }}</p>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap gap-1.5 px-4 pt-3">
+                @for (role of identity.roles(); track role.code) {
+                  <span [class]="badgeClass(role.code)">{{ role.code }}</span>
+                } @empty {
+                  <span class="text-[11px] text-outline">
+                    {{ 'shell.userMenu.roleFallback' | translate }}
+                  </span>
+                }
+              </div>
+
+              <div class="p-2">
+                <a
+                  routerLink="/profile"
+                  role="menuitem"
+                  class="flex items-center gap-2.5 rounded-sm px-3 py-2.5 text-sm text-secondary transition-colors hover:bg-surface-container-low hover:text-primary"
+                  (click)="userMenuOpen.set(false)"
+                >
+                  <svg lucideUserRound class="size-4"></svg>
+                  {{ 'shell.userMenu.profile' | translate }}
+                </a>
+                <button
+                  type="button"
+                  data-testid="logout-btn"
+                  role="menuitem"
+                  class="flex w-full cursor-pointer items-center gap-2.5 rounded-sm px-3 py-2.5 text-left text-sm text-error transition-colors hover:bg-error-container/40"
+                  (click)="logout()"
+                >
+                  <svg lucideLogOut class="size-4"></svg>
+                  {{ 'shell.userMenu.logout' | translate }}
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1">
+      <div class="mx-auto w-full max-w-[1440px] px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
+        <router-outlet />
+      </div>
+    </main>
+
+    <footer
+      class="border-t border-outline-variant/70 px-4 py-4 text-center text-[11px] text-outline sm:px-6 lg:px-8"
+    >
+      © 2026 VAOPS · {{ 'shell.version' | translate }}
+    </footer>
+  </div>
+</div>
+
+<ng-template #sidebarContent>
+  <div class="flex h-16 items-center justify-between gap-3 border-b border-white/10 px-5">
+    <a routerLink="/home" class="flex min-w-0 items-center gap-3" (click)="closeMobile()">
+      <span
+        class="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm bg-white/10 ring-1 ring-white/15"
+      >
+        <img src="/logo/logo-mini--white.svg" alt="VAOPS" class="h-6 w-6 object-contain" />
+      </span>
+      <span class="min-w-0">
+        <span class="block font-headline-md text-[17px] font-bold tracking-[0.18em] text-white">
+          VAOPS
+        </span>
+        <span
+          class="block truncate text-[10px] uppercase tracking-[0.14em] text-slate-400"
+        >
+          {{ 'shell.brandTagline' | translate }}
+        </span>
+      </span>
+    </a>
+    <button
+      type="button"
+      class="inline-flex h-8 w-8 items-center justify-center rounded-sm text-slate-300 hover:bg-white/10 hover:text-white lg:hidden"
+      [attr.aria-label]="'shell.closeSidebar' | translate"
+      (click)="closeMobile()"
+    >
+      <svg lucideX class="size-4"></svg>
+    </button>
+  </div>
+
+  <nav class="flex-1 overflow-y-auto px-3 py-5">
+    <p
+      class="px-3 pb-2 font-label-technical text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500"
+    >
+      {{ 'shell.sectionMain' | translate }}
+    </p>
+    <div class="flex flex-col gap-1">
+      @for (item of mainNav(); track item.route) {
+        <a
+          [routerLink]="item.route"
+          routerLinkActive
+          #rla="routerLinkActive"
+          [class]="navLinkClass(rla.isActive)"
+          (click)="closeMobile()"
+        >
+          <span [class]="iconWrapClass(rla.isActive)">
+            <ng-container *ngComponentOutlet="item.icon" />
+          </span>
+          <span class="truncate">{{ item.labelKey | translate }}</span>
+          <span
+            [class]="rla.isActive ? 'ml-auto h-5 w-0.5 rounded-full bg-sky-300' : 'hidden'"
+          ></span>
+        </a>
+      }
+    </div>
+
+    @if (adminNav().length > 0) {
+      <p
+        class="px-3 pb-2 pt-6 font-label-technical text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500"
+      >
+        {{ 'shell.sectionAdmin' | translate }}
+      </p>
+      <div class="flex flex-col gap-1">
+        @for (item of adminNav(); track item.route) {
+          <a
+            [routerLink]="item.route"
+            routerLinkActive
+            #rla="routerLinkActive"
+            [class]="navLinkClass(rla.isActive)"
+            (click)="closeMobile()"
+          >
+            <span [class]="iconWrapClass(rla.isActive)">
+              <ng-container *ngComponentOutlet="item.icon" />
+            </span>
+            <span class="truncate">{{ item.labelKey | translate }}</span>
+            <span
+              [class]="rla.isActive ? 'ml-auto h-5 w-0.5 rounded-full bg-sky-300' : 'hidden'"
+            ></span>
+          </a>
+        }
+      </div>
+    }
+  </nav>
+
+  <div class="border-t border-white/10 p-4">
+    <div
+      class="flex items-center gap-3 rounded-sm border border-white/10 bg-white/5 px-3 py-2.5"
+    >
+      <span class="relative flex h-2 w-2">
+        <span
+          class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60"
+        ></span>
+        <span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-400"></span>
+      </span>
+      <span class="text-[11px] font-medium text-slate-300">
+        {{ 'shell.systemStatus' | translate }}
+      </span>
+      <span class="ml-auto text-[10px] uppercase tracking-wider text-slate-500">v1.0</span>
+    </div>
+  </div>
+</ng-template>

@@ -7,9 +7,10 @@ import {
 } from '@angular/core';
 import { Overlay, OverlayRef } from '@angular/cdk/overlay';
 import { ComponentPortal } from '@angular/cdk/portal';
-import { LucideCircleAlert, LucideInfo, LucideTriangleAlert, LucideX } from '@lucide/angular';
+import { LanguageService } from '../../../core/services/language.service';
+import { IconComponent } from '../ui/icon.component';
 
-export type ToastSeverity = 'info' | 'warning' | 'error';
+export type ToastSeverity = 'info' | 'warning' | 'error' | 'success';
 
 export interface ToastOptions {
   severity?: ToastSeverity;
@@ -30,7 +31,7 @@ const DEFAULT_DURATION_MS = 4500;
 @Component({
   standalone: true,
   selector: 'app-toast-container',
-  imports: [LucideCircleAlert, LucideInfo, LucideTriangleAlert, LucideX],
+  imports: [IconComponent],
   template: `
     <div class="flex flex-col items-end gap-3" role="status" aria-live="polite">
       @for (toast of toastService.toasts(); track toast.id) {
@@ -38,16 +39,16 @@ const DEFAULT_DURATION_MS = 4500;
           <div class="flex items-start gap-3">
             @switch (toast.severity) {
               @case ('error') {
-                <svg lucideCircleAlert class="size-5 text-error stroke-[2] shrink-0 mt-0.5"></svg>
+                <app-icon name="circle-alert" class="size-5 mt-0.5 text-error" />
+              }
+              @case ('success') {
+                <app-icon name="circle-check" class="size-5 mt-0.5 text-emerald-600" />
               }
               @case ('warning') {
-                <svg
-                  lucideTriangleAlert
-                  class="size-5 text-amber-600 stroke-[2] shrink-0 mt-0.5"
-                ></svg>
+                <app-icon name="triangle-alert" class="size-5 mt-0.5 text-amber-600" />
               }
               @default {
-                <svg lucideInfo class="size-5 text-primary stroke-[2] shrink-0 mt-0.5"></svg>
+                <app-icon name="info" class="size-5 mt-0.5 text-primary" />
               }
             }
             <div class="flex-1 min-w-0">
@@ -64,9 +65,9 @@ const DEFAULT_DURATION_MS = 4500;
               (click)="toastService.dismiss(toast.id); $event.stopPropagation()"
               class="text-outline hover:text-primary transition-colors cursor-pointer bg-transparent border-none p-0 flex items-center justify-center shrink-0"
               type="button"
-              aria-label="Đóng"
+              [attr.aria-label]="language.translate('common.close')"
             >
-              <svg lucideX class="size-4"></svg>
+              <app-icon name="x" class="size-4" />
             </button>
           </div>
         </div>
@@ -76,12 +77,14 @@ const DEFAULT_DURATION_MS = 4500;
 })
 export class ToastContainerComponent {
   readonly toastService = inject(ToastService);
+  protected readonly language = inject(LanguageService);
 
   toastCardClass(toast: ToastItem): string {
     const severityBorder: Record<ToastSeverity, string> = {
       info: 'border-l-primary',
       warning: 'border-l-amber-500',
       error: 'border-l-error',
+      success: 'border-l-emerald-500',
     };
     return (
       'pointer-events-auto w-[22rem] max-w-[calc(100vw-2rem)] rounded-md shadow-lg bg-surface-container-lowest border border-outline-variant border-l-4 p-4 cursor-pointer transition-transform hover:scale-[1.01] ' +

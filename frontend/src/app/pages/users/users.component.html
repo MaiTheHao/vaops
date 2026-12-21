@@ -1,0 +1,903 @@
+<div class="flex flex-col gap-5">
+  <app-page-header
+    [eyebrow]="'users.eyebrow' | translate"
+    [title]="'users.title' | translate"
+    [subtitle]="'users.subtitle' | translate"
+  >
+    @if (canCreate()) {
+      <button
+        type="button"
+        class="btn-primary"
+        data-testid="users-create-btn"
+        (click)="openCreate()"
+      >
+        <svg lucidePlus class="size-4"></svg>
+        {{ 'users.add' | translate }}
+      </button>
+    }
+  </app-page-header>
+
+  <div class="card overflow-hidden" data-testid="users-table">
+    <!-- Filters bar: always visible, including while loading -->
+    <div
+      class="flex flex-col gap-3 border-b border-outline-variant p-4 sm:p-5 lg:flex-row lg:items-center"
+    >
+      <div class="relative min-w-0 flex-1 lg:max-w-md">
+        <svg
+          lucideSearch
+          class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-outline"
+        ></svg>
+        <input
+          type="search"
+          data-testid="users-search"
+          class="input-field pl-9"
+          name="keyword"
+          [ngModel]="keyword()"
+          (ngModelChange)="onKeywordInput($event)"
+          [ngModelOptions]="{ standalone: true }"
+          [placeholder]="'users.searchPlaceholder' | translate"
+          [attr.aria-label]="'users.searchPlaceholder' | translate"
+          autocomplete="off"
+        />
+      </div>
+
+      <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center lg:ml-auto">
+        <select
+          data-testid="users-status-filter"
+          class="input-field sm:w-44"
+          [ngModel]="statusFilter()"
+          (ngModelChange)="onStatusFilterChange($event)"
+          [ngModelOptions]="{ standalone: true }"
+          [attr.aria-label]="'users.filters.status' | translate"
+        >
+          <option value="all">{{ 'common.allStatuses' | translate }}</option>
+          <option value="active">{{ 'common.active' | translate }}</option>
+          <option value="inactive">{{ 'common.inactive' | translate }}</option>
+        </select>
+
+        <select
+          data-testid="users-sort"
+          class="input-field sm:w-56"
+          [ngModel]="sortKey()"
+          (ngModelChange)="onSortChange($event)"
+          [ngModelOptions]="{ standalone: true }"
+          [attr.aria-label]="'users.filters.sort' | translate"
+        >
+          <option value="newest">{{ 'users.filters.sortNewest' | translate }}</option>
+          <option value="oldest">{{ 'users.filters.sortOldest' | translate }}</option>
+          <option value="name">{{ 'users.filters.sortName' | translate }}</option>
+          <option value="lastLogin">{{ 'users.filters.sortLastLogin' | translate }}</option>
+        </select>
+
+        <button
+          type="button"
+          class="btn-secondary shrink-0"
+          data-testid="users-refresh"
+          [attr.aria-label]="'common.refresh' | translate"
+          [title]="'common.refresh' | translate"
+          (click)="refresh()"
+        >
+          <svg lucideRefreshCw class="size-4" [class.animate-spin]="loading()"></svg>
+          <span class="hidden sm:inline">{{ 'common.refresh' | translate }}</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-5">
+      <p class="text-xs font-medium text-on-secondary-container" data-testid="users-results-count">
+        {{ 'users.filters.results' | translate: { total: totalElements() } }}
+      </p>
+      @if (hasActiveFilters()) {
+        <button
+          type="button"
+          class="btn-ghost px-2 py-1 text-[11px]"
+          data-testid="users-clear-filters"
+          (click)="clearFilters()"
+        >
+          {{ 'common.clearFilters' | translate }}
+        </button>
+      }
+    </div>
+
+    <div class="overflow-x-auto">
+      <table
+        class="w-full min-w-[920px] transition-opacity"
+        [class.opacity-60]="loading() && users().length > 0"
+      >
+        <caption class="sr-only">
+          {{
+            'users.title' | translate
+          }}
+        </caption>
+        <thead>
+          <tr>
+            <th class="table-head" scope="col">{{ 'users.table.user' | translate }}</th>
+            <th class="table-head" scope="col">{{ 'users.table.roles' | translate }}</th>
+            <th class="table-head" scope="col">{{ 'users.table.status' | translate }}</th>
+            <th class="table-head" scope="col">{{ 'users.table.lastLogin' | translate }}</th>
+            <th class="table-head" scope="col">{{ 'users.table.createdAt' | translate }}</th>
+            <th class="table-head text-right" scope="col">
+              {{ 'users.table.actions' | translate }}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (loading() && users().length === 0) {
+            @for (row of skeletonRows; track row) {
+              <tr class="animate-pulse" aria-hidden="true">
+                <td class="table-cell">
+                  <div class="flex items-center gap-3">
+                    <span class="h-10 w-10 shrink-0 rounded-full bg-surface-container-high"></span>
+                    <div class="min-w-0 flex-1 space-y-1.5">
+                      <span class="block h-3 w-32 rounded bg-surface-container-high"></span>
+                      <span class="block h-2.5 w-20 rounded bg-surface-container-high"></span>
+                    </div>
+                  </div>
+                </td>
+                <td class="table-cell">
+                  <div class="flex gap-1">
+                    <span class="block h-5 w-16 rounded-full bg-surface-container-high"></span>
+                    <span class="block h-5 w-14 rounded-full bg-surface-container-high"></span>
+                  </div>
+                </td>
+                <td class="table-cell">
+                  <span class="block h-5 w-20 rounded-full bg-surface-container-high"></span>
+                </td>
+                <td class="table-cell">
+                  <span class="block h-3 w-28 rounded bg-surface-container-high"></span>
+                </td>
+                <td class="table-cell">
+                  <span class="block h-3 w-28 rounded bg-surface-container-high"></span>
+                </td>
+                <td class="table-cell">
+                  <div class="flex justify-end gap-1.5">
+                    <span class="h-8 w-8 rounded bg-surface-container-high"></span>
+                    <span class="h-8 w-8 rounded bg-surface-container-high"></span>
+                    <span class="h-8 w-8 rounded bg-surface-container-high"></span>
+                  </div>
+                </td>
+              </tr>
+            }
+          } @else if (loadError() && users().length === 0) {
+            <tr>
+              <td colspan="6" class="px-4 py-12">
+                <div class="flex flex-col items-center gap-3 text-center">
+                  <span
+                    class="flex h-12 w-12 items-center justify-center rounded-full border border-error/20 bg-error-container/40 text-error"
+                  >
+                    <svg lucideCircleAlert class="size-5"></svg>
+                  </span>
+                  <div>
+                    <p class="font-headline-md text-base font-semibold text-primary">
+                      {{ 'users.error.title' | translate }}
+                    </p>
+                    <p class="mt-1 max-w-md text-sm leading-relaxed text-on-secondary-container">
+                      {{ 'users.error.message' | translate }}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    class="btn-secondary"
+                    data-testid="users-retry"
+                    (click)="refresh()"
+                  >
+                    <svg lucideRefreshCw class="size-4"></svg>
+                    {{ 'common.retry' | translate }}
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @else if (!loading() && !loadError() && users().length === 0) {
+            <tr>
+              <td colspan="6">
+                <app-empty-state
+                  [title]="'users.empty.title' | translate"
+                  [message]="'users.empty.message' | translate"
+                >
+                  @if (hasActiveFilters()) {
+                    <button
+                      type="button"
+                      class="btn-secondary"
+                      data-testid="users-empty-clear"
+                      (click)="clearFilters()"
+                    >
+                      {{ 'users.empty.clear' | translate }}
+                    </button>
+                  }
+                </app-empty-state>
+              </td>
+            </tr>
+          } @else {
+            @for (user of users(); track user.id) {
+              <tr
+                class="transition-colors hover:bg-surface-container-low/60"
+                data-testid="user-row"
+                [attr.data-user-id]="user.id"
+              >
+                <td class="table-cell">
+                  <div class="flex items-center gap-3">
+                    <app-avatar [src]="user.avatarUrl" [name]="userName(user)" size="md" />
+                    <div class="min-w-0">
+                      <p class="truncate text-sm font-semibold text-primary">
+                        {{ userName(user) }}
+                      </p>
+                      <p class="truncate text-xs text-outline">&#64;{{ user.accountName }}</p>
+                    </div>
+                  </div>
+                </td>
+                <td class="table-cell">
+                  <div class="flex flex-wrap gap-1">
+                    @for (role of user.roles; track role.id || role.code) {
+                      <span [class]="'pill ' + roleBadgeClass(role.code)">{{ role.code }}</span>
+                    } @empty {
+                      <span class="text-xs text-outline">{{
+                        'users.table.noRoles' | translate
+                      }}</span>
+                    }
+                  </div>
+                </td>
+                <td class="table-cell">
+                  <span [class]="'pill ' + statusPillClass(user.active)">
+                    <span
+                      [class]="'h-1.5 w-1.5 rounded-full ' + statusDotClass(user.active)"
+                      aria-hidden="true"
+                    ></span>
+                    {{ (user.active ? 'common.active' : 'common.inactive') | translate }}
+                  </span>
+                </td>
+                <td class="table-cell whitespace-nowrap text-on-secondary-container">
+                  @if (user.lastLoginAt) {
+                    {{ user.lastLoginAt | appDate: language.currentLang() }}
+                  } @else {
+                    {{ 'common.never' | translate }}
+                  }
+                </td>
+                <td class="table-cell whitespace-nowrap text-on-secondary-container">
+                  {{ user.createdAt | appDate: language.currentLang() }}
+                </td>
+                <td class="table-cell">
+                  <div class="flex items-center justify-end gap-1.5">
+                    <button
+                      type="button"
+                      class="btn-icon"
+                      data-testid="user-view-btn"
+                      [attr.aria-label]="'users.actions.view' | translate"
+                      [title]="'users.actions.view' | translate"
+                      (click)="openDetail(user)"
+                    >
+                      <svg lucideEye class="size-4"></svg>
+                    </button>
+
+                    @if (canUpdate()) {
+                      <button
+                        type="button"
+                        class="btn-icon"
+                        data-testid="user-edit-btn"
+                        [attr.aria-label]="'users.actions.edit' | translate"
+                        [title]="'users.actions.edit' | translate"
+                        (click)="openEdit(user)"
+                      >
+                        <svg lucidePencil class="size-4"></svg>
+                      </button>
+                    }
+
+                    @if (canUpdate()) {
+                      <button
+                        type="button"
+                        class="btn-icon"
+                        data-testid="user-toggle-btn"
+                        [disabled]="isSelf(user) || statusBusyId() === user.id"
+                        [attr.aria-label]="toggleActionLabelKey(user) | translate"
+                        [title]="toggleButtonTitle(user)"
+                        (click)="requestToggleStatus(user)"
+                      >
+                        @if (statusBusyId() === user.id) {
+                          <svg lucideLoaderCircle class="size-4 animate-spin"></svg>
+                        } @else if (user.active) {
+                          <svg lucideUserX class="size-4"></svg>
+                        } @else {
+                          <svg lucideUserCheck class="size-4"></svg>
+                        }
+                      </button>
+                    }
+
+                    @if (canManageRoles()) {
+                      <button
+                        type="button"
+                        class="btn-icon"
+                        data-testid="user-roles-btn"
+                        [attr.aria-label]="'users.actions.roles' | translate"
+                        [title]="'users.actions.roles' | translate"
+                        (click)="openRoles(user)"
+                      >
+                        <svg lucideShieldCheck class="size-4"></svg>
+                      </button>
+                    }
+
+                    @if (canDelete()) {
+                      <button
+                        type="button"
+                        class="btn-icon"
+                        [class.text-error]="true"
+                        data-testid="user-delete-btn"
+                        [disabled]="isSelf(user)"
+                        [attr.aria-label]="'users.actions.delete' | translate"
+                        [title]="
+                          isSelf(user)
+                            ? ('users.actions.self' | translate)
+                            : ('users.actions.delete' | translate)
+                        "
+                        (click)="requestDelete(user)"
+                      >
+                        <svg lucideTrash2 class="size-4"></svg>
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <app-pagination
+      [page]="page()"
+      [totalPages]="totalPages()"
+      [totalElements]="totalElements()"
+      [size]="pageSize"
+      [disabled]="loading()"
+      (pageChange)="page.set($event)"
+    />
+  </div>
+
+  <!-- Create / Edit modal -->
+  <app-modal
+    data-testid="user-form-modal"
+    [open]="formOpen()"
+    [title]="formTitle()"
+    [subtitle]="formSubtitle()"
+    size="lg"
+    [busy]="formSaving()"
+    (closed)="closeForm()"
+  >
+    <form
+      id="user-form"
+      (ngSubmit)="submitForm()"
+      novalidate
+      class="grid grid-cols-1 gap-4 sm:grid-cols-2"
+    >
+      @if (isEditMode()) {
+        @if (editingUser(); as editing) {
+          <div
+            class="flex items-center gap-3 border border-outline-variant bg-surface-container-low/60 p-3 sm:col-span-2"
+          >
+            <app-avatar [src]="editing.avatarUrl" [name]="userName(editing)" size="md" />
+            <div class="min-w-0">
+              <p class="truncate text-sm font-semibold text-primary">{{ userName(editing) }}</p>
+              <p class="truncate text-xs text-outline">&#64;{{ editing.accountName }}</p>
+            </div>
+          </div>
+        }
+      } @else {
+        <div>
+          <label class="field-label" for="user-account-name-input">
+            {{ 'users.create.accountName' | translate }}
+            <span class="ml-0.5 text-error" aria-hidden="true">*</span>
+          </label>
+          <input
+            id="user-account-name-input"
+            data-testid="user-account-name-input"
+            name="accountName"
+            type="text"
+            class="input-field"
+            [class.input-field-error]="showFieldError('accountName')"
+            [ngModel]="accountName()"
+            (ngModelChange)="accountName.set($event)"
+            (blur)="markTouched('accountName')"
+            [placeholder]="'users.create.accountNamePlaceholder' | translate"
+            autocomplete="off"
+            [attr.aria-invalid]="showFieldError('accountName') ? 'true' : null"
+            [attr.aria-describedby]="
+              showFieldError('accountName') ? 'user-account-name-error' : null
+            "
+          />
+          @if (showFieldError('accountName')) {
+            <p id="user-account-name-error" class="field-error" role="alert">
+              {{ formErrors().accountName | translate }}
+            </p>
+          }
+        </div>
+
+        <div>
+          <label class="field-label" for="user-password-input">
+            {{ 'users.create.password' | translate }}
+            <span class="ml-0.5 text-error" aria-hidden="true">*</span>
+          </label>
+          <input
+            id="user-password-input"
+            data-testid="user-password-input"
+            name="password"
+            type="password"
+            class="input-field"
+            [class.input-field-error]="showFieldError('password')"
+            [ngModel]="password()"
+            (ngModelChange)="password.set($event)"
+            (blur)="markTouched('password')"
+            [placeholder]="'users.create.passwordPlaceholder' | translate"
+            autocomplete="new-password"
+            [attr.aria-invalid]="showFieldError('password') ? 'true' : null"
+            [attr.aria-describedby]="showFieldError('password') ? 'user-password-error' : null"
+          />
+          @if (showFieldError('password')) {
+            <p id="user-password-error" class="field-error" role="alert">
+              {{ formErrors().password | translate }}
+            </p>
+          }
+        </div>
+      }
+
+      <div class="sm:col-span-2">
+        <label class="field-label" for="user-display-name-input">
+          {{ displayNameLabelKey() | translate }}
+          <span class="ml-0.5 text-error" aria-hidden="true">*</span>
+        </label>
+        <input
+          id="user-display-name-input"
+          data-testid="user-display-name-input"
+          name="displayName"
+          type="text"
+          class="input-field"
+          [class.input-field-error]="showFieldError('displayName')"
+          [ngModel]="displayName()"
+          (ngModelChange)="displayName.set($event)"
+          (blur)="markTouched('displayName')"
+          [placeholder]="displayNamePlaceholderKey() | translate"
+          autocomplete="off"
+          [attr.aria-invalid]="showFieldError('displayName') ? 'true' : null"
+          [attr.aria-describedby]="showFieldError('displayName') ? 'user-display-name-error' : null"
+        />
+        @if (showFieldError('displayName')) {
+          <p id="user-display-name-error" class="field-error" role="alert">
+            {{ formErrors().displayName | translate }}
+          </p>
+        }
+      </div>
+
+      <div class="sm:col-span-2">
+        <label class="field-label" for="user-avatar-url-input">
+          {{ avatarUrlLabelKey() | translate }}
+        </label>
+        <input
+          id="user-avatar-url-input"
+          data-testid="user-avatar-url-input"
+          name="avatarUrl"
+          type="text"
+          class="input-field"
+          [class.input-field-error]="showFieldError('avatarUrl')"
+          [ngModel]="avatarUrl()"
+          (ngModelChange)="avatarUrl.set($event)"
+          (blur)="markTouched('avatarUrl')"
+          [placeholder]="avatarUrlPlaceholderKey() | translate"
+          autocomplete="off"
+          [attr.aria-invalid]="showFieldError('avatarUrl') ? 'true' : null"
+          [attr.aria-describedby]="showFieldError('avatarUrl') ? 'user-avatar-url-error' : null"
+        />
+        @if (showFieldError('avatarUrl')) {
+          <p id="user-avatar-url-error" class="field-error" role="alert">
+            {{ formErrors().avatarUrl | translate }}
+          </p>
+        }
+      </div>
+
+      @if (isCreateMode()) {
+        @if (canReadRoles()) {
+          <div class="sm:col-span-2">
+            <span class="field-label">{{ 'users.create.roles' | translate }}</span>
+            <div
+              class="grid max-h-44 gap-1 overflow-y-auto border border-outline-variant p-2 sm:grid-cols-2"
+            >
+              @if (roleOptionsLoading()) {
+                <div
+                  class="flex items-center justify-center gap-2 py-4 text-xs text-outline sm:col-span-2"
+                  role="status"
+                >
+                  <svg lucideLoaderCircle class="size-4 animate-spin"></svg>
+                  {{ 'common.loading' | translate }}
+                </div>
+              } @else if (roleOptionsError()) {
+                <div class="flex flex-col items-center gap-2 py-4 text-center sm:col-span-2">
+                  <p class="text-xs text-error">{{ 'users.rolesModal.loadError' | translate }}</p>
+                  <button
+                    type="button"
+                    class="btn-secondary"
+                    data-testid="user-create-roles-retry"
+                    (click)="ensureRolesLoaded(true)"
+                  >
+                    <svg lucideRefreshCw class="size-4"></svg>
+                    {{ 'common.retry' | translate }}
+                  </button>
+                </div>
+              } @else {
+                @for (role of roleOptions(); track role.id) {
+                  <label
+                    class="flex cursor-pointer items-start gap-2 border border-transparent p-2 hover:bg-surface-container-low"
+                  >
+                    <input
+                      type="checkbox"
+                      class="mt-0.5 h-4 w-4 shrink-0 accent-[#0a2540]"
+                      [checked]="isRoleSelected(role.id)"
+                      (change)="onRoleCheckbox(role.id, $event)"
+                      [attr.aria-label]="role.code"
+                    />
+                    <span class="min-w-0">
+                      <span [class]="'pill ' + roleBadgeClass(role.code)">{{ role.code }}</span>
+                      @if (role.description) {
+                        <span class="mt-1 block truncate text-xs text-outline">
+                          {{ role.description }}
+                        </span>
+                      }
+                    </span>
+                  </label>
+                } @empty {
+                  <p class="px-2 py-3 text-xs text-outline sm:col-span-2">
+                    {{ 'users.rolesModal.noRoles' | translate }}
+                  </p>
+                }
+              }
+            </div>
+            <p class="field-hint">{{ 'users.create.rolesHint' | translate }}</p>
+          </div>
+        }
+
+        <label
+          class="flex cursor-pointer items-center gap-2.5 border border-outline-variant bg-surface-container-low/40 p-3 sm:col-span-2"
+        >
+          <input
+            id="user-active-input"
+            data-testid="user-active-input"
+            type="checkbox"
+            name="active"
+            class="h-4 w-4 shrink-0 accent-[#0a2540]"
+            [ngModel]="active()"
+            (ngModelChange)="active.set($event)"
+          />
+          <span class="text-sm font-medium text-primary">{{
+            'users.create.active' | translate
+          }}</span>
+        </label>
+      }
+    </form>
+
+    <div modalFooter class="flex w-full items-center justify-end gap-2">
+      <button
+        type="button"
+        class="btn-secondary"
+        data-testid="user-form-cancel"
+        [disabled]="formSaving()"
+        (click)="closeForm()"
+      >
+        {{ 'common.cancel' | translate }}
+      </button>
+      <button
+        type="submit"
+        form="user-form"
+        class="btn-primary"
+        data-testid="user-submit-btn"
+        [disabled]="formSaving()"
+      >
+        @if (formSaving()) {
+          <svg lucideLoaderCircle class="size-4 animate-spin"></svg>
+        }
+        {{ formSubmitLabel() }}
+      </button>
+    </div>
+  </app-modal>
+
+  <!-- Role assignment modal -->
+  <app-modal
+    data-testid="user-roles-modal"
+    [open]="rolesOpen()"
+    [title]="'users.rolesModal.title' | translate"
+    [subtitle]="rolesModalSubtitle()"
+    size="lg"
+    [busy]="rolesSaving()"
+    (closed)="closeRoles()"
+  >
+    <div class="flex flex-col gap-4">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div class="relative min-w-0 flex-1 sm:max-w-xs">
+          <svg
+            lucideSearch
+            class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-outline"
+          ></svg>
+          <input
+            type="search"
+            data-testid="user-roles-search"
+            class="input-field pl-9"
+            name="roleSearch"
+            [ngModel]="roleSearch()"
+            (ngModelChange)="roleSearch.set($event)"
+            [ngModelOptions]="{ standalone: true }"
+            [placeholder]="'users.rolesModal.searchPlaceholder' | translate"
+            [attr.aria-label]="'users.rolesModal.searchPlaceholder' | translate"
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-medium text-on-secondary-container">
+            {{ 'users.rolesModal.selected' | translate: { count: selectedRoleIds().length } }}
+          </span>
+          <button
+            type="button"
+            class="btn-ghost px-2 py-1 text-[11px]"
+            data-testid="user-roles-select-all"
+            [disabled]="filteredRoles().length === 0"
+            (click)="selectAllVisibleRoles()"
+          >
+            {{ 'users.rolesModal.selectAll' | translate }}
+          </button>
+          <button
+            type="button"
+            class="btn-ghost px-2 py-1 text-[11px]"
+            data-testid="user-roles-clear-all"
+            [disabled]="selectedRoleIds().length === 0"
+            (click)="clearAllRoles()"
+          >
+            {{ 'users.rolesModal.clearAll' | translate }}
+          </button>
+        </div>
+      </div>
+
+      @if (!canReadRoles()) {
+        <div
+          class="border border-outline-variant px-4 py-10 text-center text-sm text-on-secondary-container"
+        >
+          {{ 'users.rolesModal.noRoleReadPermission' | translate }}
+        </div>
+      } @else if (roleOptionsLoading()) {
+        <div
+          class="flex items-center justify-center gap-2 border border-outline-variant py-10 text-sm text-on-secondary-container"
+          role="status"
+        >
+          <svg lucideLoaderCircle class="size-5 animate-spin"></svg>
+          {{ 'common.loading' | translate }}
+        </div>
+      } @else if (roleOptionsError()) {
+        <div
+          class="flex flex-col items-center gap-3 border border-outline-variant py-10 text-center"
+        >
+          <svg lucideCircleAlert class="size-5 text-error"></svg>
+          <p class="text-sm text-on-secondary-container">
+            {{ 'users.rolesModal.loadError' | translate }}
+          </p>
+          <button
+            type="button"
+            class="btn-secondary"
+            data-testid="user-roles-retry"
+            (click)="ensureRolesLoaded(true)"
+          >
+            <svg lucideRefreshCw class="size-4"></svg>
+            {{ 'common.retry' | translate }}
+          </button>
+        </div>
+      } @else if (filteredRoles().length === 0) {
+        <div
+          class="border border-outline-variant px-4 py-10 text-center text-sm text-on-secondary-container"
+        >
+          {{ 'users.rolesModal.noRoles' | translate }}
+        </div>
+      } @else {
+        <div
+          class="max-h-72 divide-y divide-outline-variant/60 overflow-y-auto border border-outline-variant"
+        >
+          @for (role of filteredRoles(); track role.id) {
+            <label class="flex cursor-pointer items-start gap-3 p-3 hover:bg-surface-container-low">
+              <input
+                type="checkbox"
+                class="mt-0.5 h-4 w-4 shrink-0 accent-[#0a2540]"
+                [checked]="isRoleSelected(role.id)"
+                (change)="onRoleCheckbox(role.id, $event)"
+                [attr.aria-label]="role.code"
+              />
+              <span class="min-w-0 flex-1">
+                <span class="flex flex-wrap items-center gap-1.5">
+                  <span [class]="'pill ' + roleBadgeClass(role.code)">{{ role.code }}</span>
+                  @if (isCurrentRole(role.id)) {
+                    <span class="pill border-outline-variant bg-surface-container-low text-outline">
+                      {{ 'users.rolesModal.current' | translate }}
+                    </span>
+                  }
+                </span>
+                @if (role.description) {
+                  <span class="mt-1 block text-xs text-outline">{{ role.description }}</span>
+                }
+              </span>
+            </label>
+          }
+        </div>
+      }
+    </div>
+
+    <div modalFooter class="flex w-full items-center justify-end gap-2">
+      <button
+        type="button"
+        class="btn-secondary"
+        data-testid="user-roles-cancel"
+        [disabled]="rolesSaving()"
+        (click)="closeRoles()"
+      >
+        {{ 'common.cancel' | translate }}
+      </button>
+      <button
+        type="button"
+        class="btn-primary"
+        data-testid="user-roles-save-btn"
+        [disabled]="rolesSaving() || !dirtyRoles()"
+        (click)="saveRoles()"
+      >
+        @if (rolesSaving()) {
+          <svg lucideLoaderCircle class="size-4 animate-spin"></svg>
+        }
+        {{ rolesSubmitLabel() }}
+      </button>
+    </div>
+  </app-modal>
+
+  <!-- Detail modal -->
+  <app-modal
+    data-testid="user-detail-modal"
+    [open]="detailOpen()"
+    [title]="'users.detail.title' | translate"
+    size="md"
+    (closed)="closeDetail()"
+  >
+    @if (detailLoading()) {
+      <div
+        class="flex items-center justify-center gap-2 py-12 text-sm text-on-secondary-container"
+        role="status"
+      >
+        <svg lucideLoaderCircle class="size-5 animate-spin"></svg>
+        {{ 'common.loading' | translate }}
+      </div>
+    } @else if (detailError()) {
+      <div class="flex flex-col items-center gap-3 py-10 text-center">
+        <svg lucideCircleAlert class="size-5 text-error"></svg>
+        <p class="text-sm text-on-secondary-container">
+          {{ 'users.detail.loadError' | translate }}
+        </p>
+        <button
+          type="button"
+          class="btn-secondary"
+          data-testid="user-detail-retry"
+          (click)="retryDetail()"
+        >
+          <svg lucideRefreshCw class="size-4"></svg>
+          {{ 'common.retry' | translate }}
+        </button>
+      </div>
+    } @else if (detailUser(); as user) {
+      <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
+        <app-avatar [src]="user.avatarUrl" [name]="userName(user)" size="lg" />
+        <div class="min-w-0">
+          <h3 class="truncate font-headline-md text-lg font-bold text-primary">
+            {{ userName(user) }}
+          </h3>
+          <p class="truncate text-sm text-on-secondary-container">&#64;{{ user.accountName }}</p>
+          <div class="mt-2 flex flex-wrap items-center gap-1.5">
+            <span [class]="'pill ' + statusPillClass(user.active)">
+              <span
+                [class]="'h-1.5 w-1.5 rounded-full ' + statusDotClass(user.active)"
+                aria-hidden="true"
+              ></span>
+              {{ (user.active ? 'common.active' : 'common.inactive') | translate }}
+            </span>
+            @for (role of user.roles; track role.id || role.code) {
+              <span [class]="'pill ' + roleBadgeClass(role.code)">{{ role.code }}</span>
+            }
+          </div>
+        </div>
+      </div>
+
+      <dl class="mt-5 grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
+        <div>
+          <dt class="text-[10px] font-semibold uppercase tracking-[0.14em] text-outline">
+            {{ 'users.detail.accountName' | translate }}
+          </dt>
+          <dd class="mt-1 break-words text-sm text-primary">{{ user.accountName }}</dd>
+        </div>
+
+        <div>
+          <dt class="text-[10px] font-semibold uppercase tracking-[0.14em] text-outline">
+            {{ 'users.detail.displayName' | translate }}
+          </dt>
+          <dd class="mt-1 break-words text-sm text-primary">
+            @if (user.displayName) {
+              {{ user.displayName }}
+            } @else {
+              {{ 'common.notAvailable' | translate }}
+            }
+          </dd>
+        </div>
+
+        <div>
+          <dt class="text-[10px] font-semibold uppercase tracking-[0.14em] text-outline">
+            {{ 'users.detail.status' | translate }}
+          </dt>
+          <dd class="mt-1">
+            <span [class]="'pill ' + statusPillClass(user.active)">
+              <span
+                [class]="'h-1.5 w-1.5 rounded-full ' + statusDotClass(user.active)"
+                aria-hidden="true"
+              ></span>
+              {{ (user.active ? 'common.active' : 'common.inactive') | translate }}
+            </span>
+          </dd>
+        </div>
+
+        <div>
+          <dt class="text-[10px] font-semibold uppercase tracking-[0.14em] text-outline">
+            {{ 'users.detail.roles' | translate }}
+          </dt>
+          <dd class="mt-1 flex flex-wrap gap-1">
+            @for (role of user.roles; track role.id || role.code) {
+              <span [class]="'pill ' + roleBadgeClass(role.code)">{{ role.code }}</span>
+            } @empty {
+              <span class="text-xs text-outline">{{ 'users.table.noRoles' | translate }}</span>
+            }
+          </dd>
+        </div>
+
+        <div class="sm:col-span-2">
+          <dt class="text-[10px] font-semibold uppercase tracking-[0.14em] text-outline">
+            {{ 'users.detail.userId' | translate }}
+          </dt>
+          <dd class="mt-1 break-all font-mono text-xs text-primary">{{ user.id }}</dd>
+        </div>
+
+        <div>
+          <dt class="text-[10px] font-semibold uppercase tracking-[0.14em] text-outline">
+            {{ 'users.detail.createdAt' | translate }}
+          </dt>
+          <dd class="mt-1 text-sm text-primary">
+            {{ user.createdAt | appDate: language.currentLang() }}
+          </dd>
+        </div>
+
+        <div>
+          <dt class="text-[10px] font-semibold uppercase tracking-[0.14em] text-outline">
+            {{ 'users.detail.updatedAt' | translate }}
+          </dt>
+          <dd class="mt-1 text-sm text-primary">
+            {{ user.updatedAt | appDate: language.currentLang() }}
+          </dd>
+        </div>
+
+        <div class="sm:col-span-2">
+          <dt class="text-[10px] font-semibold uppercase tracking-[0.14em] text-outline">
+            {{ 'users.detail.lastLogin' | translate }}
+          </dt>
+          <dd class="mt-1 text-sm text-primary">
+            @if (user.lastLoginAt) {
+              {{ user.lastLoginAt | appDate: language.currentLang() }}
+            } @else {
+              {{ 'users.detail.neverLogin' | translate }}
+            }
+          </dd>
+        </div>
+      </dl>
+    }
+
+    <div modalFooter class="flex w-full items-center justify-end gap-2">
+      <button
+        type="button"
+        class="btn-secondary"
+        data-testid="user-detail-close"
+        (click)="closeDetail()"
+      >
+        {{ 'users.detail.close' | translate }}
+      </button>
+    </div>
+  </app-modal>
+</div>

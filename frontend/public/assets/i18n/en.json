@@ -1,4 +1,536 @@
 {
+  "common": {
+    "appName": "VAOPS",
+    "loading": "Loading...",
+    "retry": "Try again",
+    "cancel": "Cancel",
+    "save": "Save",
+    "saving": "Saving...",
+    "create": "Create",
+    "edit": "Edit",
+    "delete": "Delete",
+    "confirm": "Confirm",
+    "close": "Close",
+    "requestId": "Request ID",
+    "search": "Search",
+    "refresh": "Refresh",
+    "actions": "Actions",
+    "status": "Status",
+    "active": "Active",
+    "inactive": "Inactive",
+    "all": "All",
+    "allStatuses": "All statuses",
+    "yes": "Yes",
+    "no": "No",
+    "none": "None",
+    "notAvailable": "—",
+    "never": "Never",
+    "view": "View",
+    "details": "Details",
+    "unknown": "Unknown",
+    "clear": "Clear filters",
+    "clearFilters": "Clear filters",
+    "apply": "Apply",
+    "back": "Back",
+    "copy": "Copy",
+    "copied": "Copied",
+    "required": "This field is required",
+    "accessDenied": "You do not have permission to access this feature.",
+    "language": {
+      "vi": "VI",
+      "en": "EN",
+      "label": "Language"
+    },
+    "userMenu": "User menu",
+    "pagination": {
+      "showing": "Showing {{start}}–{{end}} of {{total}} results",
+      "prev": "Previous page",
+      "next": "Next page",
+      "pageInfo": "Page {{page}} / {{totalPages}}"
+    },
+    "empty": {
+      "title": "No data",
+      "description": "There is no data to display yet."
+    },
+    "error": {
+      "title": "Unable to load data",
+      "description": "Something went wrong while loading data. Please try again."
+    },
+    "success": {
+      "saved": "Saved successfully.",
+      "created": "Created successfully.",
+      "deleted": "Deleted successfully.",
+      "updated": "Updated successfully."
+    }
+  },
+  "shell": {
+    "brandTagline": "Operations platform",
+    "sectionMain": "Workspace",
+    "sectionAdmin": "Administration",
+    "systemStatus": "All systems operational",
+    "version": "Version 1.0",
+    "userMenu": {
+      "profile": "My profile",
+      "logout": "Sign out",
+      "roleFallback": "Member"
+    },
+    "openSidebar": "Open navigation",
+    "closeSidebar": "Close navigation",
+    "sessionExpired": "Your session has expired. Please sign in again.",
+    "logoutSuccess": "You have been signed out."
+  },
+  "nav": {
+    "home": "Overview",
+    "profile": "My profile",
+    "users": "Users",
+    "roles": "Roles",
+    "permissions": "Permissions"
+  },
+  "home": {
+    "eyebrow": "Dashboard",
+    "greeting": {
+      "morning": "Good morning, {{name}}",
+      "afternoon": "Good afternoon, {{name}}",
+      "evening": "Good evening, {{name}}"
+    },
+    "subtitle": "A quick overview of accounts and access control across VAOPS.",
+    "lastUpdated": "Updated at {{time}}",
+    "refresh": "Refresh data",
+    "kpi": {
+      "usersTotal": "Total users",
+      "usersTotalHint": "{{active}} active · {{inactive}} inactive",
+      "usersActive": "Active users",
+      "usersActiveHint": "{{rate}}% active rate",
+      "roles": "Roles",
+      "rolesHint": "Access groups configured",
+      "permissions": "Permissions",
+      "permissionsHint": "Granular permissions defined"
+    },
+    "roleDistribution": {
+      "title": "Role distribution",
+      "subtitle": "Number of users assigned to each role",
+      "users": "{{count}} users",
+      "empty": "No role distribution data yet",
+      "total": "Total"
+    },
+    "recentUsers": {
+      "title": "Recent users",
+      "subtitle": "Newest accounts created",
+      "empty": "No new users yet",
+      "joined": "Joined {{time}}",
+      "viewAll": "View all"
+    },
+    "recentLogins": {
+      "title": "Recent logins",
+      "subtitle": "Latest sign-in activity",
+      "empty": "No sign-in activity yet",
+      "loginAt": "Signed in {{time}}"
+    },
+    "quickActions": {
+      "title": "Quick actions",
+      "subtitle": "Jump to frequently used features",
+      "profileTitle": "Update profile",
+      "profileDesc": "Change display name, avatar and password",
+      "usersTitle": "Manage users",
+      "usersDesc": "Create accounts, assign roles and status",
+      "rolesTitle": "Manage roles",
+      "rolesDesc": "Configure roles and grant permissions",
+      "permissionsTitle": "Permission catalog",
+      "permissionsDesc": "Browse and configure system permissions"
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "error": {
+      "title": "Unable to load overview",
+      "message": "Could not load the overview data. Please try again."
+    }
+  },
+  "profile": {
+    "eyebrow": "Account",
+    "title": "My profile",
+    "subtitle": "Manage your public details, security and account status.",
+    "loading": "Loading profile...",
+    "error": {
+      "title": "Unable to load profile",
+      "message": "Could not load your profile. Please try again."
+    },
+    "summary": {
+      "memberSince": "Member since",
+      "lastLogin": "Last sign-in",
+      "lastUpdated": "Last updated",
+      "accountId": "Account ID",
+      "copyId": "Copy account ID",
+      "copied": "Account ID copied.",
+      "active": "Active",
+      "inactive": "Inactive",
+      "noRoles": "No roles assigned",
+      "noDisplayName": "No display name"
+    },
+    "edit": {
+      "title": "Personal information",
+      "subtitle": "Update how your name and avatar appear across the system.",
+      "preview": "Preview",
+      "previewHint": "This is how your profile appears to others.",
+      "displayName": "Display name",
+      "displayNamePlaceholder": "Enter your display name",
+      "displayNameRequired": "Please enter a display name.",
+      "displayNameTooLong": "Display name must not exceed 120 characters.",
+      "avatarUrl": "Avatar image URL",
+      "avatarUrlPlaceholder": "https://example.com/avatar.jpg",
+      "avatarUrlInvalid": "Image URL must start with http://, https:// or /.",
+      "avatarUrlTooLong": "Image URL is too long (max 1024 characters).",
+      "avatarUrlHint": "Leave empty to use initials generated from your display name.",
+      "save": "Save changes",
+      "saving": "Saving...",
+      "reset": "Reset",
+      "unchanged": "There are no changes to save.",
+      "saveSuccess": "Profile updated successfully.",
+      "saveError": "Could not update your profile. Please try again.",
+      "avatarUrlRequired": "Enter an image URL or leave it empty."
+    },
+    "password": {
+      "title": "Change password",
+      "subtitle": "Use a strong password with at least 8 characters that is not your current one.",
+      "old": "Current password",
+      "oldPlaceholder": "Enter current password",
+      "oldRequired": "Please enter your current password.",
+      "new": "New password",
+      "newPlaceholder": "Enter new password",
+      "newRequired": "Please enter a new password.",
+      "newTooShort": "New password must be at least 8 characters.",
+      "newTooLong": "New password must not exceed 256 characters.",
+      "newSameAsOld": "New password must differ from the current password.",
+      "confirm": "Confirm new password",
+      "confirmPlaceholder": "Re-enter new password",
+      "confirmRequired": "Please confirm the new password.",
+      "confirmMismatch": "Password confirmation does not match.",
+      "submit": "Update password",
+      "submitting": "Updating...",
+      "success": "Password changed successfully.",
+      "strength": {
+        "label": "Password strength",
+        "weak": "Weak",
+        "fair": "Fair",
+        "good": "Good",
+        "strong": "Strong"
+      },
+      "rules": {
+        "title": "Password requirements",
+        "length": "At least 8 characters",
+        "case": "Upper and lower case letters",
+        "number": "At least 1 number",
+        "symbol": "At least 1 special character"
+      }
+    },
+    "security": {
+      "title": "Security & session",
+      "subtitle": "Details about your sign-in session and account security.",
+      "status": "Account status",
+      "lastLogin": "Last sign-in",
+      "lastUpdated": "Profile last updated",
+      "session": "Session",
+      "sessionValue": "Protected by HttpOnly cookies",
+      "roleCount": "Assigned roles",
+      "permissionCount": "Effective permissions",
+      "since": "Account created at"
+    },
+    "danger": {
+      "title": "Danger zone",
+      "subtitle": "This action cannot be undone.",
+      "deleteTitle": "Delete my account",
+      "deleteDescription": "Your account will be permanently deactivated and you will be signed out immediately.",
+      "deleteButton": "Delete account",
+      "deleting": "Deleting...",
+      "confirmTitle": "Delete account?",
+      "confirmMessage": "Are you sure you want to delete your account? This cannot be undone and you will be signed out immediately.",
+      "confirmYes": "Delete permanently",
+      "confirmNo": "Keep account",
+      "success": "Your account has been deleted and you have been signed out.",
+      "error": "Could not delete your account. Please try again."
+    }
+  },
+  "users": {
+    "eyebrow": "Administration",
+    "title": "Users",
+    "subtitle": "Manage user accounts, roles and activation status.",
+    "add": "Add user",
+    "searchPlaceholder": "Search by name or account...",
+    "filters": {
+      "status": "Status",
+      "sort": "Sort",
+      "sortNewest": "Newest first",
+      "sortOldest": "Oldest first",
+      "sortName": "Account name (A–Z)",
+      "sortLastLogin": "Last sign-in",
+      "results": "{{total}} users"
+    },
+    "table": {
+      "user": "User",
+      "roles": "Roles",
+      "status": "Status",
+      "lastLogin": "Last sign-in",
+      "createdAt": "Created",
+      "actions": "Actions",
+      "noRoles": "No roles",
+      "moreRoles": "+{{count}}"
+    },
+    "actions": {
+      "view": "View details",
+      "edit": "Edit",
+      "roles": "Assign roles",
+      "deactivate": "Deactivate",
+      "activate": "Activate",
+      "delete": "Delete user",
+      "self": "Not available for your own account"
+    },
+    "empty": {
+      "title": "No users found",
+      "message": "No users match the current filters.",
+      "clear": "Clear filters"
+    },
+    "error": {
+      "title": "Unable to load users",
+      "message": "Something went wrong while loading users. Please try again."
+    },
+    "create": {
+      "title": "Add new user",
+      "subtitle": "Create a new account and assign initial roles.",
+      "accountName": "Account name",
+      "accountNamePlaceholder": "e.g. john.doe",
+      "accountNameRequired": "Please enter an account name.",
+      "accountNameInvalid": "Account name must be 3–64 letters, digits, dots, underscores or hyphens.",
+      "password": "Initial password",
+      "passwordPlaceholder": "At least 8 characters",
+      "passwordRequired": "Please enter a password.",
+      "passwordTooShort": "Password must be at least 8 characters.",
+      "passwordTooLong": "Password must not exceed 256 characters.",
+      "displayName": "Display name",
+      "displayNamePlaceholder": "e.g. John Doe",
+      "displayNameRequired": "Please enter a display name.",
+      "displayNameTooLong": "Display name must not exceed 120 characters.",
+      "avatarUrl": "Avatar URL",
+      "avatarUrlPlaceholder": "https://example.com/avatar.jpg",
+      "avatarUrlInvalid": "Image URL must start with http://, https:// or /.",
+      "roles": "Roles",
+      "rolesHint": "If left empty, the user receives the default USER role.",
+      "active": "Activate account immediately",
+      "submit": "Create user",
+      "submitting": "Creating...",
+      "success": "User {{name}} created.",
+      "error": "Could not create the user. Check the details and try again."
+    },
+    "edit": {
+      "title": "Edit user",
+      "subtitle": "Update profile details for {{name}}.",
+      "displayName": "Display name",
+      "displayNamePlaceholder": "Enter display name",
+      "displayNameRequired": "Please enter a display name.",
+      "displayNameTooLong": "Display name must not exceed 120 characters.",
+      "avatarUrl": "Avatar URL",
+      "avatarUrlPlaceholder": "https://example.com/avatar.jpg",
+      "avatarUrlInvalid": "Image URL must start with http://, https:// or /.",
+      "submit": "Save changes",
+      "submitting": "Saving...",
+      "success": "User {{name}} updated."
+    },
+    "detail": {
+      "title": "User details",
+      "accountName": "Account name",
+      "displayName": "Display name",
+      "status": "Status",
+      "roles": "Roles",
+      "userId": "User ID",
+      "createdAt": "Created at",
+      "updatedAt": "Updated at",
+      "lastLogin": "Last sign-in",
+      "neverLogin": "Never signed in",
+      "close": "Close",
+      "loadError": "Could not load user details."
+    },
+    "rolesModal": {
+      "title": "Assign roles",
+      "subtitle": "Choose roles for {{name}}. Changes apply when you save.",
+      "searchPlaceholder": "Search roles...",
+      "current": "Current",
+      "selected": "{{count}} selected",
+      "selectAll": "Select all",
+      "clearAll": "Clear all",
+      "noRoles": "No roles available.",
+      "noRoleReadPermission": "You need ROLE:READ permission to view and assign roles.",
+      "loadError": "Could not load roles.",
+      "submit": "Save roles",
+      "submitting": "Saving...",
+      "success": "Roles updated for {{name}}.",
+      "noChanges": "No role changes to save."
+    },
+    "statusModal": {
+      "deactivateTitle": "Deactivate user?",
+      "deactivateMessage": "{{name}} will not be able to sign in until reactivated.",
+      "deactivateYes": "Deactivate",
+      "activateTitle": "Activate user?",
+      "activateMessage": "{{name}} will be able to sign in again.",
+      "activateYes": "Activate",
+      "deactivateSuccess": "{{name}} deactivated.",
+      "activateSuccess": "{{name}} activated."
+    },
+    "delete": {
+      "title": "Delete user?",
+      "message": "Account {{name}} will be soft-deleted and can no longer sign in. Are you sure?",
+      "confirm": "Delete user",
+      "cancel": "Cancel",
+      "success": "User {{name}} deleted."
+    }
+  },
+  "roles": {
+    "eyebrow": "Administration",
+    "title": "Roles",
+    "subtitle": "Configure roles and control the permissions granted to each one.",
+    "add": "Add role",
+    "searchPlaceholder": "Search by code or description...",
+    "filters": {
+      "status": "Status",
+      "sort": "Sort",
+      "sortCodeAsc": "Role code (A–Z)",
+      "sortCodeDesc": "Role code (Z–A)",
+      "sortNewest": "Newest first",
+      "results": "{{total}} roles"
+    },
+    "table": {
+      "role": "Role",
+      "description": "Description",
+      "permissions": "Permissions",
+      "status": "Status",
+      "updatedAt": "Updated",
+      "actions": "Actions",
+      "permissionCount": "{{count}} permissions",
+      "noDescription": "No description"
+    },
+    "actions": {
+      "permissions": "Manage permissions",
+      "edit": "Edit",
+      "delete": "Delete role"
+    },
+    "empty": {
+      "title": "No roles found",
+      "message": "No roles match the current filters.",
+      "clear": "Clear filters"
+    },
+    "error": {
+      "title": "Unable to load roles",
+      "message": "Something went wrong while loading roles. Please try again."
+    },
+    "form": {
+      "createTitle": "Add new role",
+      "createSubtitle": "Create a role to group permissions by function.",
+      "editTitle": "Edit role",
+      "editSubtitle": "Update the role code and description.",
+      "code": "Role code",
+      "codePlaceholder": "e.g. OPERATIONS",
+      "codeRequired": "Please enter a role code.",
+      "codeInvalid": "Role code may contain uppercase letters, digits and underscores (2–64 chars).",
+      "description": "Description",
+      "descriptionPlaceholder": "Describe what this role is for",
+      "descriptionTooLong": "Description must not exceed 1024 characters.",
+      "createSubmit": "Create role",
+      "editSubmit": "Save changes",
+      "submitting": "Saving...",
+      "createSuccess": "Role {{code}} created.",
+      "editSuccess": "Role {{code}} updated."
+    },
+    "delete": {
+      "title": "Delete role?",
+      "message": "Role {{code}} will be soft-deleted. Users and permissions will no longer reference it. Are you sure?",
+      "confirm": "Delete role",
+      "cancel": "Cancel",
+      "success": "Role {{code}} deleted."
+    },
+    "matrix": {
+      "title": "Assign permissions",
+      "subtitle": "Select the permissions granted to {{code}}.",
+      "searchPlaceholder": "Search by permission code or description...",
+      "selected": "{{count}} of {{total}} permissions selected",
+      "selectAll": "Select all",
+      "clearAll": "Clear all",
+      "selectGroup": "Select all {{resource}} permissions",
+      "noPermissions": "No permissions exist in the system yet.",
+      "noResults": "No permissions match your search.",
+      "loadError": "Could not load permissions.",
+      "current": "Current",
+      "submit": "Save permissions",
+      "submitting": "Saving...",
+      "success": "Permissions updated for role {{code}}.",
+      "noChanges": "No permission changes to save."
+    }
+  },
+  "permissions": {
+    "eyebrow": "Administration",
+    "title": "Permissions",
+    "subtitle": "Catalog of granular permissions by resource and action.",
+    "add": "Add permission",
+    "searchPlaceholder": "Search by code, resource or description...",
+    "filters": {
+      "resource": "Resource",
+      "action": "Action",
+      "allResources": "All resources",
+      "allActions": "All actions",
+      "results": "{{total}} permissions"
+    },
+    "table": {
+      "permission": "Permission code",
+      "resource": "Resource",
+      "action": "Action",
+      "description": "Description",
+      "status": "Status",
+      "updatedAt": "Updated",
+      "actions": "Actions",
+      "noDescription": "No description"
+    },
+    "actions": {
+      "edit": "Edit",
+      "delete": "Delete permission"
+    },
+    "empty": {
+      "title": "No permissions found",
+      "message": "No permissions match the current filters.",
+      "clear": "Clear filters"
+    },
+    "error": {
+      "title": "Unable to load permissions",
+      "message": "Something went wrong while loading permissions. Please try again."
+    },
+    "form": {
+      "createTitle": "Add new permission",
+      "createSubtitle": "Define a new permission by resource and action.",
+      "editTitle": "Edit permission",
+      "editSubtitle": "Update the resource, action and description.",
+      "resource": "Resource",
+      "resourcePlaceholder": "e.g. USER",
+      "resourceRequired": "Please enter a resource.",
+      "resourceInvalid": "Resource may contain uppercase letters, digits and underscores (2–64 chars).",
+      "action": "Action",
+      "actionPlaceholder": "e.g. READ",
+      "actionRequired": "Please enter an action.",
+      "actionInvalid": "Action may contain uppercase letters, digits and underscores (2–64 chars).",
+      "codePreview": "Permission code preview",
+      "description": "Description",
+      "descriptionPlaceholder": "Describe what this permission allows",
+      "descriptionTooLong": "Description must not exceed 1024 characters.",
+      "createSubmit": "Create permission",
+      "editSubmit": "Save changes",
+      "submitting": "Saving...",
+      "createSuccess": "Permission {{code}} created.",
+      "editSuccess": "Permission {{code}} updated."
+    },
+    "delete": {
+      "title": "Delete permission?",
+      "message": "Permission {{code}} will be soft-deleted and removed from roles using it. Are you sure?",
+      "confirm": "Delete permission",
+      "cancel": "Cancel",
+      "success": "Permission {{code}} deleted."
+    }
+  },
   "auth": {
     "avatar": {
       "alt": "Avatar"

@@ -22,26 +22,47 @@ export class AppConfigService {
 
   public async loadConfig(): Promise<void> {
     const timestamp = Date.now();
+    const [defaultResult, overrideResult] = await Promise.allSettled([
+      fetch(`/config.default.json?v=${timestamp}`),
+      fetch(`/config.override.json?v=${timestamp}`),
+    ]);
 
-    const defaultRes = await fetch(`/config.default.json?v=${timestamp}`);
-    if (!defaultRes.ok) {
-      throw new Error(`[AppConfigService] Failed to load config.default.json (Status: ${defaultRes.status})`);
+    if (defaultResult.status === 'rejected' || !defaultResult.value.ok) {
+      const reason =
+        defaultResult.status === 'rejected'
+          ? defaultResult.reason
+          : `Status: ${defaultResult.value.status}`;
+      throw new Error(`[AppConfigService] Failed to load config.default.json (${String(reason)})`);
     }
 
-    const defaultConfig: Partial<AppConfig> = await defaultRes.json();
+    const defaultConfig = this.validatePartialConfig(
+      await this.parseJson(defaultResult.value, 'config.default.json'),
+      'config.default.json',
+    );
 
     let overrideConfig: Partial<AppConfig> = {};
-    try {
-      const overrideRes = await fetch(`/config.override.json?v=${timestamp}`);
-      if (overrideRes.ok) {
-        overrideConfig = await overrideRes.json();
+    if (overrideResult.status === 'rejected') {
+      throw new Error(
+        `[AppConfigService] Failed to load config.override.json (${String(overrideResult.reason)})`,
+      );
+    }
+    if (overrideResult.value.status !== 404) {
+      if (!overrideResult.value.ok) {
+        throw new Error(
+          `[AppConfigService] Failed to load config.override.json (Status: ${overrideResult.value.status})`,
+        );
       }
-    } catch {
+      overrideConfig = this.validatePartialConfig(
+        await this.parseJson(overrideResult.value, 'config.override.json'),
+        'config.override.json',
+      );
     }
 
     const apiUrl = overrideConfig.apiUrl || defaultConfig.apiUrl;
     if (!apiUrl) {
-      throw new Error('[AppConfigService] Missing required configuration: "apiUrl" must be provided in config files');
+      throw new Error(
+        '[AppConfigService] Missing required configuration: "apiUrl" must be provided in config files',
+      );
     }
 
     const mergedConfig: AppConfig = {
@@ -54,5 +75,64 @@ export class AppConfigService {
     };
 
     this._config.set(mergedConfig);
+  }
+
+  private async parseJson(response: Response, fileName: string): Promise<unknown> {
+    try {
+      return await response.json();
+    } catch (error) {
+      throw new Error(`[AppConfigService] Failed to parse ${fileName}`, { cause: error });
+    }
+  }
+
+  private validatePartialConfig(raw: unknown, fileName: string): Partial<AppConfig> {
+    if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+      throw new Error(`[AppConfigService] Invalid ${fileName}: expected a JSON object`);
+    }
+
+    const value = raw as Record<string, unknown>;
+    const config: {
+      apiUrl?: string;
+      appTitle?: string;
+      featureFlags?: Record<string, boolean>;
+    } = {};
+
+    if ('apiUrl' in value) {
+      const apiUrl = value['apiUrl'];
+      if (typeof apiUrl !== 'string' || apiUrl.trim() === '') {
+        throw new Error(
+          `[AppConfigService] Invalid ${fileName}: "apiUrl" must be a non-empty string`,
+        );
+      }
+      config.apiUrl = apiUrl;
+    }
+
+    if ('appTitle' in value) {
+      const appTitle = value['appTitle'];
+      if (typeof appTitle !== 'string') {
+        throw new Error(`[AppConfigService] Invalid ${fileName}: "appTitle" must be a string`);
+      }
+      config.appTitle = appTitle;
+    }
+
+    if ('featureFlags' in value) {
+      const flags = value['featureFlags'];
+      if (typeof flags !== 'object' || flags === null || Array.isArray(flags)) {
+        throw new Error(
+          `[AppConfigService] Invalid ${fileName}: "featureFlags" must be a JSON object`,
+        );
+      }
+      const entries = Object.entries(flags);
+      for (const [key, flag] of entries) {
+        if (typeof flag !== 'boolean') {
+          throw new Error(
+            `[AppConfigService] Invalid ${fileName}: "featureFlags.${key}" must be a boolean`,
+          );
+        }
+      }
+      config.featureFlags = Object.fromEntries(entries);
+    }
+
+    return config;
   }
 }

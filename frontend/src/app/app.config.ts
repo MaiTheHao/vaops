@@ -11,10 +11,11 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 
 import { routes } from './app.routes';
-import { IdentityContextService } from './core/context/identity-context.service';
+import { AuthService } from './core/services/auth.service';
 import { GlobalErrorHandler } from './core/error/handlers/global-error-handler';
 import { httpErrorInterceptor } from './core/api/interceptors/http-error.interceptor';
 import { AppConfigService } from './core/services/app-config.service';
+import { SessionExpiryService } from './core/services/session-expiry.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -33,10 +34,13 @@ export const appConfig: ApplicationConfig = {
     }),
     provideAppInitializer(async () => {
       const configService = inject(AppConfigService);
-      const identityContext = inject(IdentityContextService);
+      const authService = inject(AuthService);
+      const sessionExpiry = inject(SessionExpiryService);
+
+      sessionExpiry.startListening();
 
       await configService.loadConfig();
-      await identityContext.restoreSession();
+      await authService.restoreSession();
     }),
   ],
 };

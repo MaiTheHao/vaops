@@ -1,0 +1,639 @@
+<div class="mx-auto flex w-full max-w-container-max flex-col gap-6">
+  <app-page-header
+    [eyebrow]="'profile.eyebrow' | translate"
+    [title]="'profile.title' | translate"
+    [subtitle]="'profile.subtitle' | translate"
+  >
+    @if (profile()) {
+      <button
+        type="button"
+        class="btn-secondary"
+        [disabled]="refreshing()"
+        (click)="refreshProfile()"
+      >
+        <svg lucideRefreshCw class="size-4" [class.animate-spin]="refreshing()"></svg>
+        {{ 'common.refresh' | translate }}
+      </button>
+    }
+  </app-page-header>
+
+  @if (!profile()) {
+    <section class="card p-8" data-testid="profile-state-card">
+      @if (restoring() || !loadFailed()) {
+        <div
+          class="flex flex-col items-center justify-center gap-3 py-10 text-center"
+          role="status"
+          aria-live="polite"
+        >
+          <svg lucideLoaderCircle class="size-6 animate-spin text-secondary"></svg>
+          <p class="text-sm text-on-secondary-container">{{ 'profile.loading' | translate }}</p>
+        </div>
+      } @else {
+        <div class="flex flex-col items-center justify-center gap-3 py-10 text-center" role="alert">
+          <div
+            class="flex h-12 w-12 items-center justify-center rounded-full border border-error/30 bg-error-container/30 text-error"
+          >
+            <svg lucideShieldAlert class="size-6"></svg>
+          </div>
+          <h2 class="font-headline-md text-lg font-bold text-primary">
+            {{ 'profile.error.title' | translate }}
+          </h2>
+          <p class="max-w-md text-sm leading-relaxed text-on-secondary-container">
+            {{ 'profile.error.message' | translate }}
+          </p>
+          <button type="button" class="btn-primary mt-2" (click)="loadProfile()">
+            {{ 'common.retry' | translate }}
+          </button>
+        </div>
+      }
+    </section>
+  } @else {
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
+      <!-- LEFT COLUMN -->
+      <div class="flex flex-col gap-6">
+        <!-- Summary card -->
+        <section class="card p-6" data-testid="profile-summary">
+          <div class="flex flex-col items-center text-center">
+            <app-avatar [src]="profile()?.avatarUrl" [name]="avatarName()" size="xl" />
+            <h2 class="mt-4 font-headline-md text-lg font-bold tracking-tight text-primary">
+              @if (displayNameValue()) {
+                {{ displayNameValue() }}
+              } @else {
+                <span class="text-sm font-normal italic text-outline">
+                  {{ 'profile.summary.noDisplayName' | translate }}
+                </span>
+              }
+            </h2>
+            <p class="mt-0.5 font-mono text-xs text-secondary">@{{ accountNameValue() }}</p>
+
+            <div class="mt-3 flex flex-wrap items-center justify-center gap-2">
+              <span [class]="'pill ' + statusPillClass(active())">
+                <span
+                  [class]="'h-1.5 w-1.5 rounded-full ' + statusDotClass(active())"
+                  aria-hidden="true"
+                ></span>
+                {{ (active() ? 'profile.summary.active' : 'profile.summary.inactive') | translate }}
+              </span>
+            </div>
+
+            <div class="mt-3 flex flex-wrap items-center justify-center gap-1.5">
+              @for (role of roles(); track role.code) {
+                <span [class]="'pill ' + roleBadgeClass(role.code)">{{ role.code }}</span>
+              } @empty {
+                <span class="text-xs italic text-outline">
+                  {{ 'profile.summary.noRoles' | translate }}
+                </span>
+              }
+            </div>
+          </div>
+
+          <div class="my-5 border-t border-outline-variant"></div>
+
+          <dl class="flex flex-col gap-3.5 text-sm">
+            <div class="flex flex-col gap-0.5">
+              <dt
+                class="font-label-technical text-[10px] font-semibold uppercase tracking-wider text-outline"
+              >
+                {{ 'profile.summary.memberSince' | translate }}
+              </dt>
+              <dd class="text-on-background">
+                {{ profile()?.createdAt | appDate: language.currentLang() : 'datetime' }}
+              </dd>
+            </div>
+
+            <div class="flex flex-col gap-0.5">
+              <dt
+                class="font-label-technical text-[10px] font-semibold uppercase tracking-wider text-outline"
+              >
+                {{ 'profile.summary.lastLogin' | translate }}
+              </dt>
+              <dd class="text-on-background">
+                @if (profile()?.lastLoginAt) {
+                  {{ profile()?.lastLoginAt | appDate: language.currentLang() : 'datetime' }}
+                } @else {
+                  <span class="text-outline">{{ 'common.never' | translate }}</span>
+                }
+              </dd>
+            </div>
+
+            <div class="flex flex-col gap-0.5">
+              <dt
+                class="font-label-technical text-[10px] font-semibold uppercase tracking-wider text-outline"
+              >
+                {{ 'profile.summary.lastUpdated' | translate }}
+              </dt>
+              <dd class="text-on-background">
+                {{ profile()?.updatedAt | appDate: language.currentLang() : 'datetime' }}
+              </dd>
+            </div>
+
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <dt
+                  class="font-label-technical text-[10px] font-semibold uppercase tracking-wider text-outline"
+                >
+                  {{ 'profile.summary.accountId' | translate }}
+                </dt>
+                <dd class="mt-0.5 break-all font-mono text-[11px] leading-relaxed text-on-secondary-container">
+                  {{ profile()?.id }}
+                </dd>
+              </div>
+              <button
+                type="button"
+                class="btn-icon mt-3"
+                data-testid="profile-copy-id"
+                [attr.aria-label]="'profile.summary.copyId' | translate"
+                (click)="copyAccountId()"
+              >
+                <svg lucideCopy class="size-3.5"></svg>
+              </button>
+            </div>
+          </dl>
+        </section>
+
+        <!-- Security card -->
+        <section class="card p-6" data-testid="profile-security">
+          <div class="flex items-start gap-3">
+            <div
+              class="flex h-9 w-9 shrink-0 items-center justify-center border border-outline-variant bg-surface-container-low text-primary"
+            >
+              <svg lucideShieldCheck class="size-4"></svg>
+            </div>
+            <div class="min-w-0">
+              <h2 class="font-headline-md text-base font-bold tracking-tight text-primary">
+                {{ 'profile.security.title' | translate }}
+              </h2>
+              <p class="mt-1 text-xs leading-relaxed text-on-secondary-container">
+                {{ 'profile.security.subtitle' | translate }}
+              </p>
+            </div>
+          </div>
+
+          <ul class="mt-5 flex flex-col divide-y divide-outline-variant/70 text-sm">
+            <li class="flex items-center justify-between gap-3 py-2.5">
+              <span class="flex items-center gap-2 text-xs text-on-secondary-container">
+                <svg lucideActivity class="size-3.5 shrink-0 text-outline"></svg>
+                {{ 'profile.security.status' | translate }}
+              </span>
+              <span [class]="'pill ' + statusPillClass(active())">
+                <span
+                  [class]="'h-1.5 w-1.5 rounded-full ' + statusDotClass(active())"
+                  aria-hidden="true"
+                ></span>
+                {{ (active() ? 'profile.summary.active' : 'profile.summary.inactive') | translate }}
+              </span>
+            </li>
+
+            <li class="flex items-center justify-between gap-3 py-2.5">
+              <span class="flex items-center gap-2 text-xs text-on-secondary-container">
+                <svg lucideClock class="size-3.5 shrink-0 text-outline"></svg>
+                {{ 'profile.security.lastLogin' | translate }}
+              </span>
+              <span class="text-right text-xs text-on-background">
+                @if (profile()?.lastLoginAt) {
+                  {{ profile()?.lastLoginAt | appDate: language.currentLang() : 'datetime' }}
+                } @else {
+                  <span class="text-outline">{{ 'common.never' | translate }}</span>
+                }
+              </span>
+            </li>
+
+            <li class="flex items-center justify-between gap-3 py-2.5">
+              <span class="flex items-center gap-2 text-xs text-on-secondary-container">
+                <svg lucideHistory class="size-3.5 shrink-0 text-outline"></svg>
+                {{ 'profile.security.lastUpdated' | translate }}
+              </span>
+              <span class="text-right text-xs text-on-background">
+                {{ profile()?.updatedAt | appDate: language.currentLang() : 'datetime' }}
+              </span>
+            </li>
+
+            <li class="flex items-center justify-between gap-3 py-2.5">
+              <span class="flex items-center gap-2 text-xs text-on-secondary-container">
+                <svg lucideLock class="size-3.5 shrink-0 text-outline"></svg>
+                {{ 'profile.security.session' | translate }}
+              </span>
+              <span class="text-right text-xs text-on-background">
+                {{ 'profile.security.sessionValue' | translate }}
+              </span>
+            </li>
+
+            <li class="flex items-center justify-between gap-3 py-2.5">
+              <span class="flex items-center gap-2 text-xs text-on-secondary-container">
+                <svg lucideShieldCheck class="size-3.5 shrink-0 text-outline"></svg>
+                {{ 'profile.security.roleCount' | translate }}
+              </span>
+              <span class="font-mono text-xs font-semibold text-primary">{{ roles().length }}</span>
+            </li>
+
+            <li class="flex items-center justify-between gap-3 py-2.5">
+              <span class="flex items-center gap-2 text-xs text-on-secondary-container">
+                <svg lucideKeyRound class="size-3.5 shrink-0 text-outline"></svg>
+                {{ 'profile.security.permissionCount' | translate }}
+              </span>
+              <span class="font-mono text-xs font-semibold text-primary">
+                {{ permissionCount() }}
+              </span>
+            </li>
+
+            <li class="flex items-center justify-between gap-3 py-2.5">
+              <span class="flex items-center gap-2 text-xs text-on-secondary-container">
+                <svg lucideHistory class="size-3.5 shrink-0 text-outline"></svg>
+                {{ 'profile.security.since' | translate }}
+              </span>
+              <span class="text-right text-xs text-on-background">
+                {{ profile()?.createdAt | appDate: language.currentLang() : 'datetime' }}
+              </span>
+            </li>
+          </ul>
+        </section>
+      </div>
+
+      <!-- RIGHT COLUMN -->
+      <div class="flex flex-col gap-6">
+        <!-- Edit profile card -->
+        <section class="card" data-testid="profile-edit-card">
+          <header class="border-b border-outline-variant bg-surface-container-low/50 px-6 py-5">
+            <h2 class="font-headline-md text-base font-bold tracking-tight text-primary">
+              {{ 'profile.edit.title' | translate }}
+            </h2>
+            <p class="mt-1 text-xs leading-relaxed text-on-secondary-container">
+              {{ 'profile.edit.subtitle' | translate }}
+            </p>
+          </header>
+
+          <div class="flex flex-col gap-5 p-6">
+            <!-- Live preview -->
+            <div
+              class="flex flex-col gap-4 border border-outline-variant bg-surface-container-low p-4 sm:flex-row sm:items-center"
+            >
+              <app-avatar
+                [src]="previewAvatarUrl()"
+                [name]="previewDisplayName()"
+                size="lg"
+              />
+              <div class="min-w-0">
+                <p
+                  class="font-label-technical text-[10px] font-semibold uppercase tracking-[0.14em] text-outline"
+                >
+                  {{ 'profile.edit.preview' | translate }}
+                </p>
+                <p class="mt-0.5 truncate text-sm font-semibold text-primary">
+                  @if (previewDisplayName()) {
+                    {{ previewDisplayName() }}
+                  } @else {
+                    <span class="font-normal italic text-outline">
+                      {{ 'profile.summary.noDisplayName' | translate }}
+                    </span>
+                  }
+                </p>
+                <p class="font-mono text-xs text-secondary">@{{ accountNameValue() }}</p>
+                <p class="mt-1 text-xs leading-relaxed text-outline">
+                  {{ 'profile.edit.previewHint' | translate }}
+                </p>
+              </div>
+            </div>
+
+            <form (ngSubmit)="saveProfile()" novalidate class="grid gap-4">
+              <div>
+                <label for="display-name" class="field-label">
+                  {{ 'profile.edit.displayName' | translate }}
+                </label>
+                <input
+                  id="display-name"
+                  name="displayName"
+                  type="text"
+                  class="input-field"
+                  [class.input-field-error]="showDisplayNameError()"
+                  [ngModel]="displayName()"
+                  (ngModelChange)="displayName.set($event)"
+                  (blur)="touchedDisplayName.set(true)"
+                  maxlength="120"
+                  [placeholder]="'profile.edit.displayNamePlaceholder' | translate"
+                  [attr.aria-invalid]="showDisplayNameError() ? 'true' : null"
+                  [attr.aria-describedby]="showDisplayNameError() ? 'display-name-error' : null"
+                  data-testid="profile-display-name-input"
+                />
+                @if (displayNameError(); as errorKey) {
+                  <p id="display-name-error" class="field-error" role="alert" aria-live="polite">
+                    {{ errorKey | translate }}
+                  </p>
+                }
+              </div>
+
+              <div>
+                <label for="avatar-url" class="field-label">
+                  {{ 'profile.edit.avatarUrl' | translate }}
+                </label>
+                <input
+                  id="avatar-url"
+                  name="avatarUrl"
+                  type="url"
+                  class="input-field"
+                  [class.input-field-error]="showAvatarUrlError()"
+                  [ngModel]="avatarUrl()"
+                  (ngModelChange)="avatarUrl.set($event)"
+                  (blur)="touchedAvatarUrl.set(true)"
+                  maxlength="1024"
+                  [placeholder]="'profile.edit.avatarUrlPlaceholder' | translate"
+                  [attr.aria-invalid]="showAvatarUrlError() ? 'true' : null"
+                  [attr.aria-describedby]="showAvatarUrlError() ? 'avatar-url-error' : 'avatar-url-hint'"
+                  data-testid="profile-avatar-url-input"
+                />
+                @if (avatarUrlError(); as errorKey) {
+                  <p id="avatar-url-error" class="field-error" role="alert" aria-live="polite">
+                    {{ errorKey | translate }}
+                  </p>
+                }
+                <p id="avatar-url-hint" class="field-hint">
+                  {{ 'profile.edit.avatarUrlHint' | translate }}
+                </p>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-3 pt-1">
+                <button
+                  type="submit"
+                  class="btn-primary"
+                  data-testid="profile-save-btn"
+                  [disabled]="saving() || !dirty()"
+                >
+                  @if (saving()) {
+                    <svg lucideLoaderCircle class="size-4 animate-spin"></svg>
+                  }
+                  {{ (saving() ? 'profile.edit.saving' : 'profile.edit.save') | translate }}
+                </button>
+                <button
+                  type="button"
+                  class="btn-secondary"
+                  data-testid="profile-reset-btn"
+                  [disabled]="saving() || !dirty()"
+                  (click)="resetProfile()"
+                >
+                  {{ 'profile.edit.reset' | translate }}
+                </button>
+                @if (!dirty() && !saving()) {
+                  <span class="text-xs text-outline">{{ 'profile.edit.unchanged' | translate }}</span>
+                }
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- Change password card -->
+        <section class="card" data-testid="profile-password-card">
+          <header class="border-b border-outline-variant bg-surface-container-low/50 px-6 py-5">
+            <h2 class="font-headline-md text-base font-bold tracking-tight text-primary">
+              {{ 'profile.password.title' | translate }}
+            </h2>
+            <p class="mt-1 text-xs leading-relaxed text-on-secondary-container">
+              {{ 'profile.password.subtitle' | translate }}
+            </p>
+          </header>
+
+          <div class="p-6">
+            <form (ngSubmit)="submitPassword()" novalidate class="grid gap-4">
+              <div>
+                <label for="profile-old-password-input" class="field-label">
+                  {{ 'profile.password.old' | translate }}
+                </label>
+                <div class="relative">
+                  <input
+                    id="profile-old-password-input"
+                    name="oldPassword"
+                    [type]="showOld() ? 'text' : 'password'"
+                    class="input-field pr-11"
+                    [class.input-field-error]="showOldPasswordError()"
+                    [ngModel]="oldPassword()"
+                    (ngModelChange)="oldPassword.set($event)"
+                    (blur)="touchedOldPassword.set(true)"
+                    [placeholder]="'profile.password.oldPlaceholder' | translate"
+                    autocomplete="current-password"
+                    [attr.aria-invalid]="showOldPasswordError() ? 'true' : null"
+                    [attr.aria-describedby]="showOldPasswordError() ? 'old-password-error' : null"
+                    data-testid="profile-old-password"
+                  />
+                  <button
+                    type="button"
+                    class="absolute right-2.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center border-0 bg-transparent text-outline hover:text-primary"
+                    [attr.aria-label]="'profile.password.old' | translate"
+                    [attr.aria-pressed]="showOld()"
+                    (click)="showOld.set(!showOld())"
+                  >
+                    @if (showOld()) {
+                      <svg lucideEyeOff class="size-4"></svg>
+                    } @else {
+                      <svg lucideEye class="size-4"></svg>
+                    }
+                  </button>
+                </div>
+                @if (oldPasswordError(); as errorKey) {
+                  <p id="old-password-error" class="field-error" role="alert" aria-live="polite">
+                    {{ errorKey | translate }}
+                  </p>
+                }
+              </div>
+
+              <div>
+                <label for="profile-new-password-input" class="field-label">
+                  {{ 'profile.password.new' | translate }}
+                </label>
+                <div class="relative">
+                  <input
+                    id="profile-new-password-input"
+                    name="newPassword"
+                    [type]="showNew() ? 'text' : 'password'"
+                    class="input-field pr-11"
+                    [class.input-field-error]="showNewPasswordError()"
+                    [ngModel]="newPassword()"
+                    (ngModelChange)="newPassword.set($event)"
+                    (blur)="touchedNewPassword.set(true)"
+                    [placeholder]="'profile.password.newPlaceholder' | translate"
+                    autocomplete="new-password"
+                    [attr.aria-invalid]="showNewPasswordError() ? 'true' : null"
+                    [attr.aria-describedby]="showNewPasswordError() ? 'new-password-error' : null"
+                    data-testid="profile-new-password"
+                  />
+                  <button
+                    type="button"
+                    class="absolute right-2.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center border-0 bg-transparent text-outline hover:text-primary"
+                    [attr.aria-label]="'profile.password.new' | translate"
+                    [attr.aria-pressed]="showNew()"
+                    (click)="showNew.set(!showNew())"
+                  >
+                    @if (showNew()) {
+                      <svg lucideEyeOff class="size-4"></svg>
+                    } @else {
+                      <svg lucideEye class="size-4"></svg>
+                    }
+                  </button>
+                </div>
+                @if (newPasswordError(); as errorKey) {
+                  <p id="new-password-error" class="field-error" role="alert" aria-live="polite">
+                    {{ errorKey | translate }}
+                  </p>
+                }
+
+                <!-- Strength meter -->
+                <div class="mt-3">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[11px] text-outline">
+                      {{ 'profile.password.strength.label' | translate }}
+                    </span>
+                    <span [class]="'text-[11px] font-semibold ' + strengthLabelClass()">
+                      {{ strengthLabelKey() | translate }}
+                    </span>
+                  </div>
+                  <div class="mt-1.5 flex items-center gap-1.5" aria-hidden="true">
+                    @for (segmentActive of strengthSegments(); track $index) {
+                      <span
+                        [class]="
+                          'h-1.5 flex-1 ' +
+                          (segmentActive ? strengthBarClass() : 'bg-surface-container-high')
+                        "
+                      ></span>
+                    }
+                  </div>
+                </div>
+
+                <!-- Requirements checklist -->
+                <div class="mt-3 border border-outline-variant bg-surface-container-low p-4">
+                  <p
+                    class="font-label-technical text-[10px] font-semibold uppercase tracking-wider text-secondary"
+                  >
+                    {{ 'profile.password.rules.title' | translate }}
+                  </p>
+                  <ul class="mt-2.5 grid gap-2 sm:grid-cols-2">
+                    @for (item of passwordChecklist(); track item.key) {
+                      <li
+                        [class]="
+                          'flex items-center gap-2 text-xs ' +
+                          (item.met ? 'text-emerald-700' : 'text-outline')
+                        "
+                      >
+                        @if (item.met) {
+                          <svg lucideCheck class="size-3.5 shrink-0 text-emerald-600"></svg>
+                        } @else {
+                          <svg lucideCircle class="size-3.5 shrink-0 text-outline"></svg>
+                        }
+                        {{ 'profile.password.rules.' + item.key | translate }}
+                      </li>
+                    }
+                  </ul>
+                </div>
+              </div>
+
+              <div>
+                <label for="profile-confirm-password-input" class="field-label">
+                  {{ 'profile.password.confirm' | translate }}
+                </label>
+                <div class="relative">
+                  <input
+                    id="profile-confirm-password-input"
+                    name="confirmPassword"
+                    [type]="showConfirm() ? 'text' : 'password'"
+                    class="input-field pr-11"
+                    [class.input-field-error]="showConfirmPasswordError()"
+                    [ngModel]="confirmPassword()"
+                    (ngModelChange)="confirmPassword.set($event)"
+                    (blur)="touchedConfirmPassword.set(true)"
+                    [placeholder]="'profile.password.confirmPlaceholder' | translate"
+                    autocomplete="new-password"
+                    [attr.aria-invalid]="showConfirmPasswordError() ? 'true' : null"
+                    [attr.aria-describedby]="
+                      showConfirmPasswordError() ? 'confirm-password-error' : null
+                    "
+                    data-testid="profile-confirm-password"
+                  />
+                  <button
+                    type="button"
+                    class="absolute right-2.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center border-0 bg-transparent text-outline hover:text-primary"
+                    [attr.aria-label]="'profile.password.confirm' | translate"
+                    [attr.aria-pressed]="showConfirm()"
+                    (click)="showConfirm.set(!showConfirm())"
+                  >
+                    @if (showConfirm()) {
+                      <svg lucideEyeOff class="size-4"></svg>
+                    } @else {
+                      <svg lucideEye class="size-4"></svg>
+                    }
+                  </button>
+                </div>
+                @if (confirmPasswordError(); as errorKey) {
+                  <p id="confirm-password-error" class="field-error" role="alert" aria-live="polite">
+                    {{ errorKey | translate }}
+                  </p>
+                }
+              </div>
+
+              <div class="flex flex-wrap items-center gap-3 pt-1">
+                <button
+                  type="submit"
+                  class="btn-primary"
+                  data-testid="profile-password-submit"
+                  [disabled]="submittingPassword()"
+                >
+                  @if (submittingPassword()) {
+                    <svg lucideLoaderCircle class="size-4 animate-spin"></svg>
+                  }
+                  {{
+                    (submittingPassword() ? 'profile.password.submitting' : 'profile.password.submit')
+                      | translate
+                  }}
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- Danger zone -->
+        <section
+          [class]="'border border-error/30 bg-error-container/10 p-6 shadow-sm sm:p-7'"
+          data-testid="profile-danger-zone"
+        >
+          <div class="flex items-start gap-3">
+            <div
+              class="flex h-9 w-9 shrink-0 items-center justify-center border border-error/30 bg-error-container/30 text-error"
+            >
+              <svg lucideShieldAlert class="size-4"></svg>
+            </div>
+            <div class="min-w-0">
+              <h2 class="font-headline-md text-base font-bold tracking-tight text-error">
+                {{ 'profile.danger.title' | translate }}
+              </h2>
+              <p class="mt-1 text-xs leading-relaxed text-on-secondary-container">
+                {{ 'profile.danger.subtitle' | translate }}
+              </p>
+            </div>
+          </div>
+
+          <div
+            class="mt-5 flex flex-col gap-4 border-t border-error/20 pt-5 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div class="min-w-0">
+              <h3 class="text-sm font-semibold text-primary">
+                {{ 'profile.danger.deleteTitle' | translate }}
+              </h3>
+              <p class="mt-1 max-w-xl text-xs leading-relaxed text-on-secondary-container">
+                {{ 'profile.danger.deleteDescription' | translate }}
+              </p>
+            </div>
+            <button
+              type="button"
+              class="btn-danger-outline shrink-0"
+              data-testid="profile-delete-btn"
+              [disabled]="deleting()"
+              (click)="confirmDeleteAccount()"
+            >
+              @if (deleting()) {
+                <svg lucideLoaderCircle class="size-4 animate-spin"></svg>
+              } @else {
+                <svg lucideTrash2 class="size-4"></svg>
+              }
+              {{ (deleting() ? 'profile.danger.deleting' : 'profile.danger.deleteButton') | translate }}
+            </button>
+          </div>
+        </section>
+      </div>
+    </div>
+  }
+</div>

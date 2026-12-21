@@ -1,10 +1,11 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LucideUser, LucideIdCard, LucideLink, LucideLock } from '@lucide/angular';
 
-import { AuthService } from './auth.service';
 import { IdentityContextService } from '../../core/context/identity-context.service';
+import { AuthService } from '../../core/services/auth.service';
 import { DomainErrorPresenter } from '../../core/error/domain-error-presenter.service';
 import { LanguageService } from '../../core/services/language.service';
 import { InputFactoryService } from '../../shared/components/input/input.factory';
@@ -15,7 +16,7 @@ import { PasswordInputComponent } from '../../shared/components/password-input/p
 import { SubmitButtonComponent } from '../../shared/components/submit-button/submit-button.component';
 
 import { ErrorCode } from '../../core/constants/error-code';
-import { TranslateKey, type TranslateKeyType } from '../../core/constants/translate-key.const';
+import { TranslateKey } from '../../core/constants/translate-key.const';
 import { ErrorActionType, ErrorSeverity } from '../../shared/models/domain-error.model';
 
 @Component({
@@ -28,7 +29,6 @@ import { ErrorActionType, ErrorSeverity } from '../../shared/models/domain-error
     SubmitButtonComponent,
   ],
   templateUrl: './auth.component.html',
-  providers: [AuthService],
 })
 export class AuthComponent {
   readonly authService = inject(AuthService);
@@ -36,6 +36,7 @@ export class AuthComponent {
   readonly inputFactory = inject(InputFactoryService);
   readonly buttonFactory = inject(ButtonFactoryService);
   readonly authContext = inject(IdentityContextService);
+  private readonly route = inject(ActivatedRoute);
   private readonly errorPresenter = inject(DomainErrorPresenter);
 
   readonly mode = signal<'login' | 'register'>('login');
@@ -132,7 +133,11 @@ export class AuthComponent {
         return;
       }
 
-      this.authService.login(account, pwd);
+      this.authService.login(
+        account,
+        pwd,
+        this.route.snapshot.queryParamMap.get('returnUrl'),
+      );
       return;
     }
 
@@ -176,7 +181,7 @@ export class AuthComponent {
     );
   }
 
-  private presentValidationError(titleKey: TranslateKeyType, messageKey: TranslateKeyType): void {
+  private presentValidationError(titleKey: TranslateKey, messageKey: TranslateKey): void {
     this.errorPresenter.present({
       code: ErrorCode.VALIDATION_FAILED,
       title: this.langService.translate(titleKey),
@@ -198,7 +203,7 @@ export class AuthComponent {
   }
 
   logout() {
-    this.authService.logout();
+    this.authService.logout({ silent: true });
     this.accountName.set('');
     this.password.set('');
     this.confirmPassword.set('');
