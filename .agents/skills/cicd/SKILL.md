@@ -22,7 +22,7 @@ Run, test, deploy and read logs for VAOPS. Report evidence: exact command, exit 
 |---|---|---|
 | Run BE / backend | `cd backend && ./mvnw spring-boot:run` | `references/commands.md` |
 | Run FE / frontend | `cd frontend && pnpm install --frozen-lockfile && pnpm start` | `references/commands.md` |
-| Run system / full stack | `docker compose --env-file infra/docker/.env.dev -f infra/docker/compose.dev.yml up -d --build` → `http://localhost:8082` | `references/commands.md` |
+| Run system / full stack | `docker compose --env-file infra/docker/.env.dev -f infra/docker/compose.dev.yml up -d --build` → `https://localhost:8443` (self-signed dev TLS) | `references/commands.md` |
 | Run unit / IT tests | BE `cd backend && ./mvnw test` · FE `cd frontend && pnpm test` | `references/commands.md` |
 | Run e2e | Not configured — check evidence, propose setup or smoke checks | `references/commands.md` |
 | Deploy / release / rollback | CI on push `master`; manual prod procedure | `references/deploy.md` |

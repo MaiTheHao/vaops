@@ -80,8 +80,12 @@ services:
     restart: unless-stopped
     ports:
       - '8082:80'
+      - '8443:443'
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      # Dev-only self-signed localhost TLS cert/key (regenerate: ./scripts/gen-dev-tls.sh --force)
+      - ./tls/localhost.crt:/etc/nginx/tls/localhost.crt:ro
+      - ./tls/localhost.key:/etc/nginx/tls/localhost.key:ro
     networks:
       - vaops-network-dev
     depends_on:
