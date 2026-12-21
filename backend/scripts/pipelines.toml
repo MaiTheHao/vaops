@@ -1,0 +1,61 @@
+[settings]
+mock_port = 9001
+base_url = "http://127.0.0.1:9001"
+db_container = "vaops-mock-db"
+db_volume = "vaops-mock-db-data"
+db_image = "postgres:17-alpine"
+db_port_host = 5433
+db_port_container = 5432
+db_host = "127.0.0.1"
+db_name = "vaops"
+db_user = "postgres"
+db_password = "postgres"
+jar_path = "backend/target/vaops-backend.jar"
+pid_path = "backend/.run/mock-backend.pid"
+log_path = "backend/logs/mock-backend.log"
+migrations_dir = "backend/src/main/resources/db/migration"
+mock_seed_dir = "infra/database/mock"
+health_timeout_s = 90
+ready_timeout_s = 60
+
+[pipelines.mock-up]
+log_prefix = "[run-mock]"
+steps = [
+  { pipe = "db.reset", when = "reset" },
+  { pipe = "db.ensure" },
+  { pipe = "db.wait_ready" },
+  { pipe = "db.migrate" },
+  { pipe = "db.verify_seed" },
+  { pipe = "backend.require_jar", when = "no_build" },
+  { pipe = "backend.build_if_needed", when = "not no_build" },
+  { pipe = "backend.stop_previous" },
+  { pipe = "backend.start" },
+  { pipe = "backend.wait_health" },
+  { pipe = "mock.print_summary" },
+]
+
+[pipelines.mock-down]
+log_prefix = "[stop-mock]"
+steps = [
+  { pipe = "backend.stop_pid" },
+  { pipe = "db.stop", when = "with_db and not purge" },
+  { pipe = "db.purge", when = "purge" },
+  { pipe = "mock.print_stopped" },
+]
+
+[pipelines.mock-verify]
+steps = [
+  { pipe = "verify.cleanup_qa" },
+  { pipe = "verify.unauth" },
+  { pipe = "verify.cors" },
+  { pipe = "verify.login" },
+  { pipe = "verify.profile" },
+  { pipe = "verify.rbac" },
+  { pipe = "verify.dashboard" },
+  { pipe = "verify.users" },
+  { pipe = "verify.roles" },
+  { pipe = "verify.permissions" },
+  { pipe = "verify.logout" },
+  { pipe = "verify.summary" },
+]
+finally = ["verify.cleanup_qa"]
