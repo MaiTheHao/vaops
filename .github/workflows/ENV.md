@@ -23,7 +23,7 @@ Invariants to preserve in any deployment environment (Compose `.env.prod`, K8s `
 
 - `BE_CORS_ALLOWED_ORIGINS` is required in prod and maps to backend `VAOPS_CORS_ALLOWED_ORIGINS` (startup fails if unset).
 - `VAOPS_AUTH_JWT_ACCESS_SECRET` and `VAOPS_AUTH_JWT_REFRESH_SECRET` must be non-empty and differ from each other (`AuthProperties`).
-- Flyway uses the migration role; backend runtime uses the least-privilege app role; `POSTGRES_USER` is init/admin only.
+- The backend runs Flyway as the migration role (`vaops_migrate`), then serves with the least-privilege app role (`vaops_app`); `POSTGRES_USER` is init/admin only.
 - Prod gateway requires TLS certificate/key files.
 
 ## Retired variables

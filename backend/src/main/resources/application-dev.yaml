@@ -11,6 +11,11 @@ spring:
       idle-timeout: 600000 # Maximum time (ms) a connection is allowed to sit idle in the pool (10 minutes)
       max-lifetime: 1800000 # Maximum lifetime (ms) of a connection in the pool (30 minutes)
       pool-name: VaopsPrimaryHikariPool # Name of the connection pool for logs and monitoring
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+    schemas: public
   jpa:
     show-sql: true
     properties:

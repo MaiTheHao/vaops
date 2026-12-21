@@ -52,60 +52,22 @@ services:
     entrypoint: ['/bin/sh', '/scripts/setup-roles.sh']
     restart: 'no'
 
-  flyway:
-    image: flyway/flyway:10
-    container_name: vaops-flyway
-    depends_on:
-      postgres:
-        condition: service_healthy
-      db-roles:
-        condition: service_completed_successfully
-    networks:
-      - vaops-internal
-    volumes:
-      - ../database/migrations:/flyway/sql
-    environment:
-      # Flyway runs as the migration role, not the Postgres superuser
-      - FLYWAY_URL=jdbc:postgresql://postgres:5432/${DB_NAME}?currentSchema=public
-      - FLYWAY_USER=${DB_MIGRATE_USER:-vaops_migrate}
-      - FLYWAY_PASSWORD=${DB_MIGRATE_PASSWORD}
-      - FLYWAY_LOCATIONS=filesystem:/flyway/sql
-      - FLYWAY_BASELINE_ON_MIGRATE=true
-      - FLYWAY_CONNECT_RETRIES=10
-    command: migrate
-    restart: 'no'
-
-  db-grants:
-    image: postgres:17-alpine
-    container_name: vaops-db-grants
-    depends_on:
-      flyway:
-        condition: service_completed_successfully
-    networks:
-      - vaops-internal
-    volumes:
-      - ./scripts/setup-roles.sh:/scripts/setup-roles.sh:ro
-    environment:
-      - POSTGRES_USER=${POSTGRES_USER}
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
-      - POSTGRES_DB=${DB_NAME}
-      - DB_MIGRATE_USER=${DB_MIGRATE_USER:-vaops_migrate}
-      - DB_MIGRATE_PASSWORD=${DB_MIGRATE_PASSWORD}
-      - DB_APP_USER=${DB_APP_USER:-vaops_app}
-      - DB_APP_PASSWORD=${DB_APP_PASSWORD}
-    entrypoint: ['/bin/sh', '/scripts/setup-roles.sh']
-    restart: 'no'
-
   backend:
     image: ${DOCKER_USERNAME}/vaops-backend:${BACKEND_TAG:-latest}
     container_name: vaops-backend
     restart: unless-stopped
     environment:
-      # Backend runtime uses the DML-only app role; secrets come from the deployment env (see .env.example)
+      # Backend runs Flyway as the DDL migration role, then serves with the DML-only app role.
+      # Secrets come from the deployment env (see .env.example); never pass POSTGRES_* admin creds here.
       - SPRING_PROFILES_ACTIVE=prod
+      - DB_NAME=${DB_NAME}
       - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/${DB_NAME}
       - SPRING_DATASOURCE_USERNAME=${DB_APP_USER:-vaops_app}
       - SPRING_DATASOURCE_PASSWORD=${DB_APP_PASSWORD}
+      - SPRING_FLYWAY_ENABLED=true
+      - SPRING_FLYWAY_USER=${DB_MIGRATE_USER:-vaops_migrate}
+      - SPRING_FLYWAY_PASSWORD=${DB_MIGRATE_PASSWORD}
+      - SPRING_FLYWAY_BASELINE_ON_MIGRATE=true
       - VAOPS_CORS_ALLOWED_ORIGINS=${BE_CORS_ALLOWED_ORIGINS}
       - VAOPS_AUTH_JWT_ACCESS_SECRET=${VAOPS_AUTH_JWT_ACCESS_SECRET}
       - VAOPS_AUTH_JWT_REFRESH_SECRET=${VAOPS_AUTH_JWT_REFRESH_SECRET}
@@ -123,9 +85,7 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      flyway:
-        condition: service_completed_successfully
-      db-grants:
+      db-roles:
         condition: service_completed_successfully
 
   frontend:

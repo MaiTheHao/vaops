@@ -9,7 +9,7 @@ docker compose --env-file infra/docker/.env.dev -f infra/docker/compose.dev.yml 
 docker compose --env-file infra/docker/.env.dev -f infra/docker/compose.dev.yml logs -f frontend nginx
 ```
 
-- Containers: `vaops-backend-dev`, `vaops-frontend-dev`, `vaops-nginx-dev`, `vaops-db-dev`, `vaops-flyway-dev` (one-shot migration log).
+- Containers: `vaops-backend-dev`, `vaops-frontend-dev`, `vaops-nginx-dev`, `vaops-db-dev`. Embedded Flyway migrations are logged by the backend container.
 - Fallback: `docker logs --tail 200 vaops-backend-dev`.
 
 ## Test / build artifacts

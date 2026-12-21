@@ -13,7 +13,7 @@ Run, test, deploy and read logs for VAOPS. Report evidence: exact command, exit 
 |---|---|---|
 | Backend | `backend/` | Java 25, Spring Boot 4, Maven wrapper `./mvnw`, port 8080 |
 | Frontend | `frontend/` | Angular 22, pnpm, dev port 4200 |
-| Infra | `infra/docker/` (`compose.dev.yml`, `compose.prod.yml`, `nginx.conf`), `infra/database/migrations/` | Docker Compose, PostgreSQL 17, Flyway |
+| Infra | `infra/docker/` (`compose.dev.yml`, `compose.prod.yml`, `nginx.conf`), Flyway migrations `backend/src/main/resources/db/migration/` | Docker Compose, PostgreSQL 17, Flyway (embedded in backend) |
 | CI/CD | `.github/workflows/{backend,frontend,infra}-cicd.yml`, `README.md`, `ENV.md` | GitHub Actions |
 
 ## Routing

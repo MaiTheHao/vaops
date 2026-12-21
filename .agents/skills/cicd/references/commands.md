@@ -9,8 +9,8 @@ cd backend && ./mvnw spring-boot:run
 ```
 
 - Default Spring profile is `dev` (`application.yaml`); server port 8080.
-- Needs PostgreSQL at `127.0.0.1:5432`, db `vaops`, user `postgres`, pass `postgres` (defaults in `application.yaml`). Schema must already exist — start DB + migrations via compose first, or run the full compose stack.
-- Start only DB + migrations: `docker compose --env-file infra/docker/.env.dev -f infra/docker/compose.dev.yml up -d postgres flyway`. Compose maps host `${DB_PORT}:5432`; keep `DB_PORT=5432` for a native BE.
+- Needs PostgreSQL at `127.0.0.1:5432`, db `vaops`, user `postgres`, pass `postgres` (defaults in `application.yaml`). The backend runs embedded Flyway migrations itself on startup; start PostgreSQL first via compose.
+- Start only DB: `docker compose --env-file infra/docker/.env.dev -f infra/docker/compose.dev.yml up -d postgres`. Compose maps host `${DB_PORT}:5432`; keep `DB_PORT=5432` for a native BE — the backend then applies migrations at startup.
 - Dev endpoints: `http://localhost:8080/hello`, API docs `http://localhost:8080/api-docs`, Swagger UI `http://localhost:8080/api-uidocs`. `/actuator/health` requires authentication.
 
 ## Run FE (native)
@@ -29,7 +29,7 @@ docker compose --env-file infra/docker/.env.dev -f infra/docker/compose.dev.yml 
 docker compose --env-file infra/docker/.env.dev -f infra/docker/compose.dev.yml ps
 ```
 
-- Services: `postgres` (`${DB_PORT}:5432`, healthcheck), `flyway` (applies `infra/database/migrations`, one-shot), `backend` (8080:8080, waits for postgres healthy + flyway completed), `frontend`, `nginx` (`8082:80`).
+- Services: `postgres` (`${DB_PORT}:5432`, healthcheck), `backend` (8080:8080, waits for postgres healthy; runs embedded Flyway migrations from `backend/src/main/resources/db/migration/` at startup), `frontend`, `nginx` (`8082:80`).
 - Nginx routes: `/` → frontend, `/api/` → backend (path kept, e.g. `/api/v1/...`).
 - Entry point: `http://localhost:8082`. Checks: `curl -s http://localhost:8080/hello` and `curl -sI http://localhost:8082/`.
 - Isolated stack: add `-p <name>` before `-f`. Note: `container_name`s and ports in the compose file are still global; port conflicts happen if another stack holds 8080/8082/DB_PORT.

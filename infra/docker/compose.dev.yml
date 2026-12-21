@@ -34,28 +34,6 @@ services:
       timeout: 5s
       retries: 5
 
-  flyway:
-    image: flyway/flyway:10
-    container_name: vaops-flyway-dev
-    depends_on:
-      postgres:
-        condition: service_healthy
-    networks:
-      - vaops-network-dev
-    volumes:
-      - ../database/migrations:/flyway/sql
-    environment:
-      # Dev backend profile + CORS origin (see .env.example)
-      - SPRING_PROFILES_ACTIVE=dev
-      - FLYWAY_URL=jdbc:postgresql://postgres:5432/${DB_NAME}?currentSchema=public
-      - FLYWAY_USER=${POSTGRES_USER}
-      - FLYWAY_PASSWORD=${POSTGRES_PASSWORD}
-      - FLYWAY_LOCATIONS=filesystem:/flyway/sql
-      - FLYWAY_BASELINE_ON_MIGRATE=true
-      - FLYWAY_CONNECT_RETRIES=10
-    command: migrate
-    restart: 'no'
-
   backend:
     build:
       context: ../../backend
@@ -82,8 +60,6 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      flyway:
-        condition: service_completed_successfully
 
   frontend:
     build:
