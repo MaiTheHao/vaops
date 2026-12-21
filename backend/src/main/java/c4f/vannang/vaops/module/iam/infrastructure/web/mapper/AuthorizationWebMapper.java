@@ -56,6 +56,10 @@ public interface AuthorizationWebMapper {
   @Mapping(target = "permissions", expression = "java(toPermissionWebResponseDtos(role.getRolePermissions()))")
   RoleWebResponseDto toRoleWebResponseDto(Role role);
 
+  List<RoleWebResponseDto> toRoleWebResponseDtos(List<Role> roles);
+
+  List<PermissionWebResponseDto> toPermissionWebResponseDtos(List<Permission> permissions);
+
   @Mapping(target = "code", expression = "java(formatPermissionCode(permission))")
   @Mapping(target = "resource", expression = "java(permission.getResource().value())")
   @Mapping(target = "action", expression = "java(permission.getAction().value())")

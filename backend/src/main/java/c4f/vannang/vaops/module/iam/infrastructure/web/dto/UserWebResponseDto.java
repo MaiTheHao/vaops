@@ -2,6 +2,7 @@ package c4f.vannang.vaops.module.iam.infrastructure.web.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 @Schema(description = "User account response payload")
@@ -21,6 +22,9 @@ public record UserWebResponseDto(
     @Schema(description = "Whether the user account is active", example = "true")
     boolean active,
 
+    @Schema(description = "Roles currently assigned to the user")
+    List<RoleSummaryWebResponse> roles,
+
     @Schema(description = "Timestamp of last login", example = "2026-08-09T10:00:00Z")
     Instant lastLoginAt,
 
@@ -29,5 +33,9 @@ public record UserWebResponseDto(
 
     @Schema(description = "Account last updated timestamp", example = "2026-08-09T12:00:00Z")
     Instant updatedAt
-) {}
+) {
 
+  public UserWebResponseDto {
+    roles = roles == null ? List.of() : List.copyOf(roles);
+  }
+}

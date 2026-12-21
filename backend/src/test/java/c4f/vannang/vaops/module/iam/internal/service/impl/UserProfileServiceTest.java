@@ -1,16 +1,23 @@
 package c4f.vannang.vaops.module.iam.internal.service.impl;
 
+import c4f.vannang.vaops.module.iam.internal.domain.Permission;
+import c4f.vannang.vaops.module.iam.internal.domain.Role;
 import c4f.vannang.vaops.module.iam.internal.domain.User;
 import c4f.vannang.vaops.module.iam.internal.domain.valueobject.AccountName;
 import c4f.vannang.vaops.module.iam.internal.domain.valueobject.AvatarUrl;
 import c4f.vannang.vaops.module.iam.internal.domain.valueobject.DisplayName;
 import c4f.vannang.vaops.module.iam.internal.domain.valueobject.PasswordHash;
+import c4f.vannang.vaops.module.iam.internal.domain.valueobject.PermissionAction;
+import c4f.vannang.vaops.module.iam.internal.domain.valueobject.PermissionResource;
+import c4f.vannang.vaops.module.iam.internal.domain.valueobject.RoleCode;
 import c4f.vannang.vaops.module.iam.internal.dto.ChangePasswordCommand;
 import c4f.vannang.vaops.module.iam.internal.dto.FindByIdCommand;
+import c4f.vannang.vaops.module.iam.internal.dto.ProfileDetails;
 import c4f.vannang.vaops.module.iam.internal.dto.UpdateProfileCommand;
+import c4f.vannang.vaops.module.iam.internal.repository.PermissionQueryRepository;
+import c4f.vannang.vaops.module.iam.internal.repository.RoleQueryRepository;
 import c4f.vannang.vaops.module.iam.internal.repository.UserQueryRepository;
 import c4f.vannang.vaops.module.iam.internal.repository.UserWriteRepository;
-import c4f.vannang.vaops.module.iam.internal.service.impl.UserProfileServiceImpl;
 import c4f.vannang.vaops.shared.exception.BusinessRuleViolationException;
 import c4f.vannang.vaops.shared.exception.ResourceNotFoundException;
 import c4f.vannang.vaops.shared.feature.token.RefreshTokenRevocationPort;
@@ -22,6 +29,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -43,12 +51,18 @@ class UserProfileServiceTest {
   private PasswordEncoder passwordEncoder;
   @Mock
   private RefreshTokenRevocationPort refreshTokenRevocationPort;
+  @Mock
+  private RoleQueryRepository roleQueryRepository;
+  @Mock
+  private PermissionQueryRepository permissionQueryRepository;
 
   @InjectMocks
   private UserProfileServiceImpl userProfileService;
 
   private UUID userId;
   private User user;
+  private Role role;
+  private Permission permission;
 
   @BeforeEach
   void setUp() {
@@ -59,21 +73,29 @@ class UserProfileServiceTest {
         new DisplayName("John Doe"),
         new AvatarUrl("http://avatar.com/john.png")
     );
+    user.setId(userId);
+    role = Role.create(new RoleCode("USER"), "Standard user");
+    role.setId(UUID.randomUUID());
+    permission = Permission.create(
+        new PermissionResource("PROFILE"), new PermissionAction("READ"), null);
   }
 
   @Test
-  @org.junit.jupiter.api.DisplayName("getProfile should return user when user exists")
-  void getProfile_ShouldReturnUser_WhenUserExists() {
+  @org.junit.jupiter.api.DisplayName("getProfile should return user with roles and permissions when user exists")
+  void getProfile_ShouldReturnDetails_WhenUserExists() {
     // given
     when(userQueryRepository.findById(userId)).thenReturn(Optional.of(user));
+    when(roleQueryRepository.findAllActiveByUserId(userId)).thenReturn(List.of(role));
+    when(permissionQueryRepository.findAllActiveByUserId(userId)).thenReturn(List.of(permission));
 
     // when
-    User result = userProfileService.getProfile(new FindByIdCommand(userId));
+    ProfileDetails result = userProfileService.getProfile(new FindByIdCommand(userId));
 
     // then
-    assertThat(result).isNotNull();
-    assertThat(result.getAccountName().value()).isEqualTo("john_doe");
-    assertThat(result.getDisplayName().value()).isEqualTo("John Doe");
+    assertThat(result.user().getAccountName().value()).isEqualTo("john_doe");
+    assertThat(result.user().getDisplayName().value()).isEqualTo("John Doe");
+    assertThat(result.roles()).containsExactly(role);
+    assertThat(result.permissions()).containsExactly(permission);
   }
 
   @Test
@@ -89,19 +111,53 @@ class UserProfileServiceTest {
   }
 
   @Test
-  @org.junit.jupiter.api.DisplayName("updateProfile should update display name and avatar url")
+  @org.junit.jupiter.api.DisplayName("updateProfile should update display name and avatar url and return details")
   void updateProfile_ShouldUpdateDisplayNameAndAvatarUrl_WhenUserExists() {
     // given
     when(userQueryRepository.findById(userId)).thenReturn(Optional.of(user));
     when(userWriteRepository.save(argThat(u -> u == user))).thenAnswer(inv -> inv.getArgument(0));
+    when(roleQueryRepository.findAllActiveByUserId(userId)).thenReturn(List.of(role));
+    when(permissionQueryRepository.findAllActiveByUserId(userId)).thenReturn(List.of(permission));
 
     // when
-    User updated = userProfileService.updateProfile(
+    ProfileDetails updated = userProfileService.updateProfile(
         new UpdateProfileCommand(userId, "Jane Doe", "http://avatar.com/jane.png"));
 
     // then
-    assertThat(updated.getDisplayName().value()).isEqualTo("Jane Doe");
-    assertThat(updated.getAvatarUrl().value()).isEqualTo("http://avatar.com/jane.png");
+    assertThat(updated.user().getDisplayName().value()).isEqualTo("Jane Doe");
+    assertThat(updated.user().getAvatarUrl().value()).isEqualTo("http://avatar.com/jane.png");
+    assertThat(updated.roles()).containsExactly(role);
+  }
+
+  @Test
+  @org.junit.jupiter.api.DisplayName("updateProfile with blank avatarUrl clears avatar to null")
+  void updateProfile_ShouldClearAvatar_WhenAvatarUrlBlank() {
+    when(userQueryRepository.findById(userId)).thenReturn(Optional.of(user));
+    when(userWriteRepository.save(argThat(u -> u == user))).thenAnswer(inv -> inv.getArgument(0));
+    when(roleQueryRepository.findAllActiveByUserId(userId)).thenReturn(List.of(role));
+    when(permissionQueryRepository.findAllActiveByUserId(userId)).thenReturn(List.of(permission));
+
+    ProfileDetails updated = userProfileService.updateProfile(
+        new UpdateProfileCommand(userId, "Jane Doe", ""));
+
+    assertThat(updated.user().getDisplayName().value()).isEqualTo("Jane Doe");
+    assertThat(updated.user().getAvatarUrl()).isNull();
+    assertThat(updated.permissions()).containsExactly(permission);
+  }
+
+  @Test
+  @org.junit.jupiter.api.DisplayName("updateProfile with null avatarUrl clears avatar to null")
+  void updateProfile_ShouldClearAvatar_WhenAvatarUrlNull() {
+    when(userQueryRepository.findById(userId)).thenReturn(Optional.of(user));
+    when(userWriteRepository.save(argThat(u -> u == user))).thenAnswer(inv -> inv.getArgument(0));
+    when(roleQueryRepository.findAllActiveByUserId(userId)).thenReturn(List.of(role));
+    when(permissionQueryRepository.findAllActiveByUserId(userId)).thenReturn(List.of(permission));
+
+    ProfileDetails updated = userProfileService.updateProfile(
+        new UpdateProfileCommand(userId, "Jane Doe", null));
+
+    assertThat(updated.user().getDisplayName().value()).isEqualTo("Jane Doe");
+    assertThat(updated.user().getAvatarUrl()).isNull();
   }
 
   @Test

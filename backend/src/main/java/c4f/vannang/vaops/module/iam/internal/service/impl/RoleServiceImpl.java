@@ -100,6 +100,12 @@ class RoleServiceImpl implements RoleService {
 
   @Override
   @Transactional(readOnly = true)
+  public List<Role> getAllRoles() {
+    return roleQueryRepository.findAllNotDeleted();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
   public PageResponse<Role> searchRoles(RoleSearchCriteria criteria) {
     Page<Role> rolePage =
         roleQueryRepository.findAll(RoleSpecification.search(criteria),

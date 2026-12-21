@@ -52,7 +52,9 @@ public class SecurityConfig {
                 "/api-docs",
                 "/api-docs/**",
                 "/swagger-ui/**",
-                "/swagger-ui.html")
+                "/swagger-ui.html",
+                "/actuator/health",
+                "/actuator/health/**")
             .permitAll()
             .requestMatchers("/error")
             .permitAll()

@@ -1,6 +1,7 @@
 package c4f.vannang.vaops.module.iam.infrastructure.web.controller;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
@@ -92,6 +93,18 @@ public class RoleController {
             @AuthenticationPrincipal AuthenticatedPrincipal principal) {
         roleService.softDeleteRole(roleId, principal != null ? principal.userId() : null);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/all")
+    @PreAuthorize("hasAuthority('ROLE:READ') or hasRole('SUPER_ADMIN')")
+    @Operation(summary = "List all non-deleted roles sorted by code (for selects and permission matrix)")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Roles retrieved successfully"),
+        @ApiResponse(responseCode = "401", description = "Unauthenticated"),
+        @ApiResponse(responseCode = "403", description = "Forbidden")
+    })
+    public ResponseEntity<List<RoleWebResponseDto>> getAllRoles() {
+        return ResponseEntity.ok(mapper.toRoleWebResponseDtos(roleService.getAllRoles()));
     }
 
     @GetMapping("/{roleId}")

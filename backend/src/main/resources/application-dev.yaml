@@ -34,6 +34,9 @@ vaops:
   cors:
     allowed-origins:
       - "http://localhost:4200"
+      - "http://127.0.0.1:4200"
+      - "http://localhost:9002"
+      - "http://127.0.0.1:9002"
   auth:
     "[default-role-code]": USER
     jwt:

@@ -13,6 +13,7 @@ import c4f.vannang.vaops.module.iam.internal.dto.CreatePermissionCommand;
 import c4f.vannang.vaops.module.iam.internal.service.PermissionService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -122,5 +123,24 @@ class PermissionControllerTest {
 
     verify(permissionService).softDeletePermission(eq(permissionId), isNull());
     verify(permissionService, never()).hardDeletePermission(any());
+  }
+
+  @Test
+  @DisplayName("GET /api/v1/iam/permissions/all returns all permissions as a plain array")
+  void getAllPermissions_returnsOk() throws Exception {
+    Permission permission = Permission.create(
+        new PermissionResource("USER"),
+        new PermissionAction("READ"),
+        new PermissionDescription("Read user"));
+    PermissionWebResponseDto response = new PermissionWebResponseDto(
+        permissionId, "USER:READ", "USER", "READ", "Read user", true, Instant.now(), Instant.now());
+
+    when(permissionService.getAllPermissions()).thenReturn(List.of(permission));
+    when(mapper.toPermissionWebResponseDtos(List.of(permission))).thenReturn(List.of(response));
+
+    mockMvc.perform(get("/api/v1/iam/permissions/all"))
+        .andDo(print())
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$[0].code").value("USER:READ"));
   }
 }

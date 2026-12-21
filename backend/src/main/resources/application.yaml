@@ -34,8 +34,8 @@ management:
         include: health
   endpoint:
     health:
-      show-details: always
-      show-components: always
+      show-details: never
+      show-components: never
 
 vaops:
   app:
@@ -44,8 +44,10 @@ vaops:
     allowed-origins:
     allowed-methods:
       - "GET"
+      - "HEAD"
       - "POST"
       - "PUT"
+      - "PATCH"
       - "DELETE"
       - "OPTIONS"
     allowed-headers:

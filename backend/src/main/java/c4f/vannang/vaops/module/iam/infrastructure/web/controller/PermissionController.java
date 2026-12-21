@@ -2,6 +2,7 @@ package c4f.vannang.vaops.module.iam.infrastructure.web.controller;
 
 import java.time.Instant;
 import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
@@ -91,6 +92,18 @@ public class PermissionController {
             @AuthenticationPrincipal AuthenticatedPrincipal principal) {
         permissionService.softDeletePermission(permissionId, principal != null ? principal.userId() : null);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/all")
+    @PreAuthorize("hasAuthority('PERMISSION:READ') or hasRole('SUPER_ADMIN')")
+    @Operation(summary = "List all non-deleted permissions sorted by resource and action (for selects and permission matrix)")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Permissions retrieved successfully"),
+        @ApiResponse(responseCode = "401", description = "Unauthenticated"),
+        @ApiResponse(responseCode = "403", description = "Forbidden")
+    })
+    public ResponseEntity<List<PermissionWebResponseDto>> getAllPermissions() {
+        return ResponseEntity.ok(mapper.toPermissionWebResponseDtos(permissionService.getAllPermissions()));
     }
 
     @GetMapping("/{permissionId}")

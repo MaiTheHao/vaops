@@ -43,9 +43,16 @@ public interface PermissionQueryRepository extends BaseSoftDeletableQueryReposit
       + "JOIN RolePermission rp ON r.id = rp.id.roleId "
       + "JOIN Permission p ON rp.id.permissionId = p.id "
       + "WHERE ur.id.userId = :userId "
+      + "AND ur.revokedAt IS NULL "
       + "AND r.active = true AND r.deletedAt IS NULL "
       + "AND p.active = true AND p.deletedAt IS NULL")
   List<Permission> findAllActiveByUserId(@Param("userId") UUID userId);
+
+  @Query("SELECT p FROM Permission p WHERE p.deletedAt IS NULL ORDER BY p.resource ASC, p.action ASC")
+  List<Permission> findAllNotDeleted();
+
+  @Query("SELECT COUNT(p) FROM Permission p WHERE p.deletedAt IS NULL")
+  long countNotDeleted();
 
   @Query("SELECT CASE WHEN COUNT(p) > 0 THEN true ELSE false END "
       + "FROM UserRole ur "
@@ -53,6 +60,7 @@ public interface PermissionQueryRepository extends BaseSoftDeletableQueryReposit
       + "JOIN RolePermission rp ON r.id = rp.id.roleId "
       + "JOIN Permission p ON rp.id.permissionId = p.id "
       + "WHERE ur.id.userId = :userId "
+      + "AND ur.revokedAt IS NULL "
       + "AND p.resource = :resource AND p.action = :action "
       + "AND r.active = true AND r.deletedAt IS NULL "
       + "AND p.active = true AND p.deletedAt IS NULL")

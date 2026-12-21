@@ -7,11 +7,13 @@ import c4f.vannang.vaops.module.iam.internal.domain.valueobject.RoleCode;
 import c4f.vannang.vaops.module.iam.internal.dto.AssignRolesToUserCommand;
 import c4f.vannang.vaops.module.iam.internal.dto.RevokeRoleFromUserCommand;
 import c4f.vannang.vaops.module.iam.internal.repository.RoleQueryRepository;
+import c4f.vannang.vaops.module.iam.internal.repository.UserQueryRepository;
 import c4f.vannang.vaops.module.iam.internal.repository.UserRoleWriteRepository;
 import c4f.vannang.vaops.module.iam.internal.service.UserRoleService;
 import c4f.vannang.vaops.shared.exception.ResourceNotFoundException;
 import c4f.vannang.vaops.shared.exception.ValidationException;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -28,6 +30,8 @@ class UserRoleServiceImpl implements UserRoleService {
   private final RoleQueryRepository roleQueryRepository;
   private final UserRoleWriteRepository userRoleWriteRepository;
   private final AuthProperties authProperties;
+  private final UserQueryRepository userQueryRepository;
+  private final SuperAdminGuard superAdminGuard;
 
   @Override
   public void assignRolesToUser(AssignRolesToUserCommand command) {
@@ -37,18 +41,24 @@ class UserRoleServiceImpl implements UserRoleService {
         || command.roleIds().isEmpty()) {
       throw new ValidationException("UserId and roleIds must not be empty");
     }
+    userQueryRepository.findById(command.userId())
+        .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-    List<UUID> roleIdList = new ArrayList<>(command.roleIds());
-    List<Role> activeRoles = roleQueryRepository.findAllActiveByIdIn(roleIdList);
-    if (activeRoles.size() != command.roleIds().size()) {
+    Set<UUID> uniqueRoleIds = new LinkedHashSet<>(command.roleIds());
+    List<Role> activeRoles = roleQueryRepository.findAllActiveByIdIn(new ArrayList<>(uniqueRoleIds));
+    if (activeRoles.size() != uniqueRoleIds.size()) {
       throw new ResourceNotFoundException("One or more roles were not found");
     }
 
+    List<UUID> currentRoleIds = roleQueryRepository.findAllActiveRoleIdsByUserId(command.userId());
     List<UserRole> toSave = activeRoles.stream()
+        .filter(role -> !currentRoleIds.contains(role.getId()))
         .map(role -> UserRole.create(command.userId(), role, command.assignedBy()))
         .collect(Collectors.toList());
 
-    userRoleWriteRepository.saveAll(toSave);
+    if (!toSave.isEmpty()) {
+      userRoleWriteRepository.saveAll(toSave);
+    }
   }
 
   @Override
@@ -59,6 +69,10 @@ class UserRoleServiceImpl implements UserRoleService {
         || command.roleIds().isEmpty()) {
       throw new ValidationException("UserId and roleIds must not be empty");
     }
+    userQueryRepository.findById(command.userId())
+        .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+    superAdminGuard.assertNotLastSuperAdminAfterRemovingRoles(command.userId(), command.roleIds());
     userRoleWriteRepository.deleteByUserIdAndRoleIdIn(command.userId(), command.roleIds());
   }
 

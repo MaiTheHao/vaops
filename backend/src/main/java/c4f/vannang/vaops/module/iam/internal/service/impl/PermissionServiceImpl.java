@@ -123,4 +123,10 @@ class PermissionServiceImpl implements PermissionService {
     if (userId == null) throw new ValidationException("UserId must not be null");
     return permissionQueryRepository.findAllActiveByUserId(userId);
   }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<Permission> getAllPermissions() {
+    return permissionQueryRepository.findAllNotDeleted();
+  }
 }

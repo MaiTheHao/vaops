@@ -13,6 +13,7 @@ import c4f.vannang.vaops.module.iam.internal.dto.CreateRoleCommand;
 import c4f.vannang.vaops.module.iam.internal.service.RoleService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Instant;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
@@ -134,5 +135,22 @@ class RoleControllerTest {
         .andExpect(status().isNoContent());
 
     verify(roleService).assignPermissionsToRole(command);
+  }
+
+  @Test
+  @DisplayName("GET /api/v1/iam/roles/all returns all roles as a plain array")
+  void getAllRoles_returnsOk() throws Exception {
+    Role role = Role.create(new RoleCode("ADMIN"), "Administrator role");
+    role.setId(roleId);
+    RoleWebResponseDto response = new RoleWebResponseDto(
+        roleId, "ADMIN", "Administrator role", true, null, Instant.now(), Instant.now());
+
+    when(roleService.getAllRoles()).thenReturn(List.of(role));
+    when(mapper.toRoleWebResponseDtos(List.of(role))).thenReturn(List.of(response));
+
+    mockMvc.perform(get("/api/v1/iam/roles/all"))
+        .andDo(print())
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$[0].code").value("ADMIN"));
   }
 }

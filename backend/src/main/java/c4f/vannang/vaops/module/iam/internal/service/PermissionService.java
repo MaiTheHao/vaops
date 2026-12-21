@@ -17,4 +17,5 @@ public interface PermissionService {
   PageResponse<Permission> searchPermissions(PermissionSearchCriteria criteria);
   boolean hasPermission(UUID userId, String resource, String action);
   List<Permission> getPermissionsByUserId(UUID userId);
+  List<Permission> getAllPermissions();
 }

@@ -17,6 +17,7 @@ public interface RoleService {
   void hardDeleteRole(UUID id);
   Role getRoleById(UUID id);
   List<Role> getRolesByUserId(UUID userId);
+  List<Role> getAllRoles();
   PageResponse<Role> searchRoles(RoleSearchCriteria criteria);
   void assignPermissionsToRole(AssignPermissionsToRoleCommand command);
   void unassignPermissionsFromRole(RevokePermissionFromRoleCommand command);

@@ -65,4 +65,20 @@ class AuthorizationWebMapperTest {
     assertFalse(result.hasPrevious());
     assertEquals("ADMIN", result.content().get(0).code());
   }
+
+  @Test
+  @DisplayName("Should map Role and Permission lists to plain response lists")
+  void listMappers_mapAllElements() {
+    Role role = Role.create(new RoleCode("ADMIN"), "Administrator role");
+    Permission permission = Permission.create(
+        new PermissionResource("ROLE"), new PermissionAction("READ"), null);
+
+    var roles = mapper.toRoleWebResponseDtos(java.util.List.of(role));
+    var permissions = mapper.toPermissionWebResponseDtos(java.util.List.of(permission));
+
+    assertEquals(1, roles.size());
+    assertEquals("ADMIN", roles.get(0).code());
+    assertEquals(1, permissions.size());
+    assertEquals("ROLE:READ", permissions.get(0).code());
+  }
 }

@@ -4,9 +4,9 @@ import c4f.vannang.vaops.module.iam.infrastructure.web.dto.ChangePasswordWebRequ
 import c4f.vannang.vaops.module.iam.infrastructure.web.dto.ProfileWebResponse;
 import c4f.vannang.vaops.module.iam.infrastructure.web.dto.PutUpdateProfileWebRequest;
 import c4f.vannang.vaops.module.iam.infrastructure.web.mapper.IdentityWebMapper;
-import c4f.vannang.vaops.module.iam.internal.domain.User;
 import c4f.vannang.vaops.module.iam.internal.dto.ChangePasswordCommand;
 import c4f.vannang.vaops.module.iam.internal.dto.FindByIdCommand;
+import c4f.vannang.vaops.module.iam.internal.dto.ProfileDetails;
 import c4f.vannang.vaops.module.iam.internal.dto.UpdateProfileCommand;
 import c4f.vannang.vaops.module.iam.internal.service.UserProfileService;
 import c4f.vannang.vaops.module.iam.internal.service.UserService;
@@ -34,7 +34,7 @@ public class ProfileController {
 
     @GetMapping
     @PreAuthorize("hasAuthority('PROFILE:READ')")
-    @Operation(summary = "Get current authenticated user profile")
+    @Operation(summary = "Get current authenticated user profile with roles and permissions")
     @ApiResponses({
         @ApiResponse(responseCode = "200", description = "Profile retrieved successfully"),
         @ApiResponse(responseCode = "401", description = "Unauthenticated"),
@@ -42,8 +42,8 @@ public class ProfileController {
     })
     public ResponseEntity<ProfileWebResponse> getMyProfile(
             @AuthenticationPrincipal AuthenticatedPrincipal principal) {
-        User user = userProfileService.getProfile(new FindByIdCommand(principal.userId()));
-        return ResponseEntity.ok(identityWebMapper.toProfileWebResponse(user));
+        ProfileDetails details = userProfileService.getProfile(new FindByIdCommand(principal.userId()));
+        return ResponseEntity.ok(identityWebMapper.toProfileWebResponse(details));
     }
 
     @PutMapping
@@ -58,9 +58,9 @@ public class ProfileController {
     public ResponseEntity<ProfileWebResponse> putUpdateProfile(
             @Valid @RequestBody PutUpdateProfileWebRequest request,
             @AuthenticationPrincipal AuthenticatedPrincipal principal) {
-        User user = userProfileService.updateProfile(
+        ProfileDetails details = userProfileService.updateProfile(
             new UpdateProfileCommand(principal.userId(), request.displayName(), request.avatarUrl()));
-        return ResponseEntity.ok(identityWebMapper.toProfileWebResponse(user));
+        return ResponseEntity.ok(identityWebMapper.toProfileWebResponse(details));
     }
 
     @PutMapping("/password")
@@ -85,12 +85,13 @@ public class ProfileController {
     @ApiResponses({
         @ApiResponse(responseCode = "204", description = "Account deleted successfully"),
         @ApiResponse(responseCode = "401", description = "Unauthenticated"),
-        @ApiResponse(responseCode = "403", description = "Access denied")
+        @ApiResponse(responseCode = "403", description = "Access denied"),
+        @ApiResponse(responseCode = "422", description = "Cannot delete the last SUPER_ADMIN account")
     })
     public ResponseEntity<Void> deleteAccount(
             @AuthenticationPrincipal AuthenticatedPrincipal principal) {
 
-        userService.softDeleteUser(principal.userId(), principal.userId());
+        userService.deleteOwnAccount(principal.userId());
 
         return ResponseEntity.noContent().build();
     }
