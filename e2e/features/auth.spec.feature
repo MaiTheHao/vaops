@@ -1,4 +1,4 @@
-# Rules for Agent:
+# E2E test conventions:
 # - Every scenario must be independent and safe to run in parallel.
 # - Generate unique account names using UUID (do not rely solely on Date.now()).
 # - Prefer stable selectors (data-testid, id, role); only assert exact text when testing copy or i18n.
@@ -82,7 +82,7 @@ Feature: Authentication Flow
 
   Scenario: Protect internal routes (Auth Guard)
     Given the user is unauthenticated
-    When the user navigates directly to a protected route such as "/profile" or "/dashboard"
+    When the user navigates directly to a protected route such as "/profile" or "/home"
     Then the browser should redirect to "/auth"
 
   Scenario: Handle server or network errors gracefully

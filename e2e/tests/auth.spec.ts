@@ -208,23 +208,48 @@ test.describe('Authentication flow', () => {
       await page.goto('/auth');
       await login(page, account);
 
-      await expect(page.getByText(`Xin chào, ${DISPLAY_NAME}!`)).toBeVisible();
-      await expect(page.getByText(`@${account}`)).toBeVisible();
+      await expect(page).toHaveURL(/\/home$/);
+      await expect(page.getByTestId('user-menu-btn')).toContainText(DISPLAY_NAME);
+
+      await page.getByTestId('user-menu-btn').click();
+      await expect(page.getByRole('menu').getByText(`@${account}`)).toBeVisible();
       await expect(page.getByTestId('logout-btn')).toBeVisible();
 
       await page.reload();
-      await expect(page.getByText(`Xin chào, ${DISPLAY_NAME}!`)).toBeVisible();
-      await expect(page.getByText(`@${account}`)).toBeVisible();
+      await expect(page).toHaveURL(/\/home$/);
+      await expect(page.getByTestId('user-menu-btn')).toContainText(DISPLAY_NAME);
+
+      await page.getByTestId('user-menu-btn').click();
+      await expect(page.getByRole('menu').getByText(`@${account}`)).toBeVisible();
 
       await page.getByTestId('logout-btn').click();
       await expect(page).toHaveURL(/\/auth$/);
       await expect(submitButton(page)).toBeVisible();
       await expect(page.getByText(`@${account}`)).toHaveCount(0);
 
-      await page.reload();
+      await page.goto('/home');
       await expect(page).toHaveURL(/\/auth$/);
       await expect(submitButton(page)).toBeVisible();
-      await expect(page.getByText(`@${account}`)).toHaveCount(0);
+    } finally {
+      await deleteAccountViaApi(request, account);
+    }
+  });
+
+  test('guest guard sends a signed-in user away from /auth to /home', async ({ page, request }) => {
+    const account = uniqueAccount('guest');
+
+    try {
+      await registerViaApi(request, account);
+      await page.goto('/auth');
+      await login(page, account);
+      await expect(page).toHaveURL(/\/home$/);
+
+      await page.goto('/auth');
+      await expect(page).toHaveURL(/\/home$/);
+
+      await page.getByTestId('user-menu-btn').click();
+      await page.getByTestId('logout-btn').click();
+      await expect(page).toHaveURL(/\/auth$/);
     } finally {
       await deleteAccountViaApi(request, account);
     }
@@ -257,7 +282,7 @@ test.describe('Authentication flow', () => {
   });
 
   test('protected routes redirect unauthenticated users to auth', async ({ page }) => {
-    for (const route of ['/profile', '/dashboard']) {
+    for (const route of ['/profile', '/home']) {
       await page.goto(route);
       await expect(page).toHaveURL(/\/auth$/);
       await expect(submitButton(page)).toBeVisible();
