@@ -39,9 +39,9 @@ curl -sL -H "Authorization: Bearer $GITHUB_TOKEN" \
 
 - Never print `$GITHUB_TOKEN` or other secrets.
 
-## Remote / VPS (only after explicit confirmation)
+## Remote / production host (only after explicit confirmation)
 
-- Via Tailscale SSH (connection details from workflows), in `~/workspace/infra`: `docker compose -f compose.prod.yml logs --tail=200 backend`.
+- There is no GitHub Actions deploy workflow; connect via the team's approved host access path and, in the production compose directory: `docker compose -f compose.prod.yml logs --tail=200 backend`.
 - Bound output with `--tail` / `--since`; never dump unbounded logs.
 
 ## Reporting
