@@ -2,7 +2,7 @@
 -- M1__seed_mock_data.sql
 -- MOCK-ONLY seed for VAOPS IAM System (PostgreSQL 17)
 --
--- Applied ONLY by backend/scripts/run_mock.py. This file is NOT
+-- Applied ONLY by infra/mock/run_mock.py. This file is NOT
 -- in infra/database/migrations and must never be applied to a
 -- production database (it creates known-password accounts).
 --

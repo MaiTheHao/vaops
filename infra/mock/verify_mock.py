@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """End-to-end verification of the mock backend (API contract / RBAC / seed data).
 
-Usage: BASE_URL=<base-url> backend/scripts/verify_mock.py
+Usage: BASE_URL=<base-url> infra/mock/verify_mock.py
 """
 import os
 import sys

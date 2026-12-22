@@ -19,7 +19,7 @@ The production-like local setup proxies `/api` to the backend on `http://localho
 
 ```bash
 # backend: http://localhost:9001
-cd ../backend && ./scripts/run_mock.py
+cd ../infra/mock && ./run_mock.py
 
 # frontend: http://localhost:9002  (proxy /api -> http://localhost:9001)
 cd ../frontend && pnpm start:local

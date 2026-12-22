@@ -24,8 +24,8 @@ Demo accounts:
   operator / Operator@123  (OPERATIONS)
   user     / User@123      (USER)
 
-Run:    backend/scripts/verify_mock.py
-Stop:   backend/scripts/stop_mock.py [--with-db] [--purge]
+Run:    infra/mock/verify_mock.py
+Stop:   infra/mock/stop_mock.py [--with-db] [--purge]
 """)
 
 

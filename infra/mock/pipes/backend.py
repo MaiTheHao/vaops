@@ -13,7 +13,7 @@ from pathlib import Path
 from pipeline.registry import condition, pipe
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-BACKEND_ROOT = Path(__file__).resolve().parents[2]
+BACKEND_ROOT = REPO_ROOT / "backend"
 
 
 def _run_command(args, *, cwd=None, capture=False):
