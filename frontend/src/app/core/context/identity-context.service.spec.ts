@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { testProfile } from '../../shared/models/profile.test-fixture';
+import { testProfile } from '../../shared/testing/profile.test-fixture';
 import { IdentityContextService } from './identity-context.service';
 
 describe('IdentityContextService', () => {

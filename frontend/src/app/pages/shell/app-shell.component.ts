@@ -16,12 +16,12 @@ import {
   LucideX,
 } from '@lucide/angular';
 
-import { IdentityContextService } from '../../../core/context/identity-context.service';
-import type { TranslateKey } from '../../../core/constants/translate-key.const';
-import { AuthService } from '../../../core/services/auth.service';
-import { LanguageService } from '../../../core/services/language.service';
-import { AvatarComponent } from '../ui/avatar.component';
-import { roleBadgeClass } from '../../utils/badge.util';
+import { IdentityContextService } from '../../core/context/identity-context.service';
+import type { TranslateKey } from '../../core/constants/translate-key.const';
+import { AuthService } from '../../core/services/auth.service';
+import { LanguageService } from '../../core/services/language.service';
+import { AvatarComponent } from '../../shared/components/ui/avatar.component';
+import { roleBadgeClass } from '../../shared/utils/badge.util';
 
 interface NavItem {
   labelKey: TranslateKey;
@@ -30,7 +30,7 @@ interface NavItem {
 }
 
 @Component({
-  selector: 'app-app-shell',
+  selector: 'app-shell',
   standalone: true,
   imports: [
     NgComponentOutlet,

@@ -1,7 +1,7 @@
 import { Type } from '@angular/core';
 
 export interface InputIconDto {
-  component: Type<any>;
+  component: Type<unknown>;
   position: 'left' | 'right';
   cssClass?: string;
 }

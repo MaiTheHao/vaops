@@ -9,6 +9,7 @@ import { LucideInbox } from '@lucide/angular';
   template: `
     <div class="flex flex-col items-center justify-center px-6 py-14 text-center">
       <div
+        aria-hidden="true"
         class="mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-outline-variant bg-surface-container-low text-secondary [&_svg]:size-6"
       >
         @if (icon()) {

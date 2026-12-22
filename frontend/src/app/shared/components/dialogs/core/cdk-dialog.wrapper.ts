@@ -6,9 +6,9 @@ import { Observable } from 'rxjs';
 export class CdkDialogWrapper {
   private readonly cdkDialog = inject(Dialog);
 
-  open<R = any>(
-    component: Type<any>,
-    config: { data: any; width?: string; disableClose?: boolean }
+  open<R = unknown>(
+    component: Type<unknown>,
+    config: { data: unknown; width?: string; disableClose?: boolean }
   ): Observable<R | undefined> {
     const dialogRef = this.cdkDialog.open<R>(component, {
       width: config.width || '27.5rem',

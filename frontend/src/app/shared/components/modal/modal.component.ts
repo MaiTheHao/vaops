@@ -33,17 +33,24 @@ const PANEL_BASE =
           [class]="panelClass()"
           role="dialog"
           aria-modal="true"
-          [attr.aria-label]="title()"
+          aria-labelledby="app-modal-title"
+          [attr.aria-describedby]="subtitle() ? 'app-modal-subtitle' : null"
         >
           <header
             class="flex items-start justify-between gap-4 border-b border-outline-variant bg-surface-container-low/60 px-5 py-4 sm:px-6"
           >
             <div class="min-w-0">
-              <h2 class="font-headline-md text-lg font-bold tracking-tight text-primary">
+              <h2
+                id="app-modal-title"
+                class="font-headline-md text-lg font-bold tracking-tight text-primary"
+              >
                 {{ title() }}
               </h2>
               @if (subtitle()) {
-                <p class="mt-1 text-sm leading-relaxed text-on-secondary-container">
+                <p
+                  id="app-modal-subtitle"
+                  class="mt-1 text-sm leading-relaxed text-on-secondary-container"
+                >
                   {{ subtitle() }}
                 </p>
               }
@@ -55,7 +62,7 @@ const PANEL_BASE =
               [attr.aria-label]="closeLabel()"
               (click)="requestClose()"
             >
-              <svg lucideX class="size-4"></svg>
+              <svg lucideX class="size-4" aria-hidden="true"></svg>
             </button>
           </header>
 

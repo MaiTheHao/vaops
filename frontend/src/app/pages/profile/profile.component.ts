@@ -1,4 +1,5 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { finalize, from } from 'rxjs';
@@ -100,6 +101,7 @@ export class ProfileComponent {
   private readonly profileApi = inject(ProfileApiService);
   private readonly toast = inject(ToastService);
   private readonly dialogFactory = inject(DialogFactoryService);
+  private readonly destroyRef = inject(DestroyRef);
 
   // -------------------------------------------------------------------------
   // Identity / profile data
@@ -287,7 +289,10 @@ export class ProfileComponent {
     this.restoring.set(true);
     this.loadFailed.set(false);
     from(this.auth.restoreSession())
-      .pipe(finalize(() => this.restoring.set(false)))
+      .pipe(
+        finalize(() => this.restoring.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: (restored) => {
           if (!restored) {
@@ -307,7 +312,10 @@ export class ProfileComponent {
     this.refreshing.set(true);
     this.auth
       .fetchProfileOnce()
-      .pipe(finalize(() => this.refreshing.set(false)))
+      .pipe(
+        finalize(() => this.refreshing.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: () => this.syncFormFromProfile(),
         error: () => {},
@@ -355,7 +363,10 @@ export class ProfileComponent {
     this.saving.set(true);
     this.profileApi
       .putUpdateProfile({ displayName, avatarUrl })
-      .pipe(finalize(() => this.saving.set(false)))
+      .pipe(
+        finalize(() => this.saving.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: (updated) => {
           this.identity.setProfile(updated);
@@ -398,7 +409,10 @@ export class ProfileComponent {
         oldPassword: this.oldPassword(),
         newPassword: this.newPassword(),
       })
-      .pipe(finalize(() => this.submittingPassword.set(false)))
+      .pipe(
+        finalize(() => this.submittingPassword.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: () => {
           this.toast.show(this.language.translate('profile.password.success'), {
@@ -427,6 +441,7 @@ export class ProfileComponent {
     const cancelText = this.language.translate('profile.danger.confirmNo');
     this.dialogFactory
       .open('confirm', title, message, { confirmText, cancelText })
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (confirmed: boolean) => {
           if (!confirmed) return;
@@ -441,7 +456,10 @@ export class ProfileComponent {
     this.deleting.set(true);
     this.profileApi
       .deleteAccount()
-      .pipe(finalize(() => this.deleting.set(false)))
+      .pipe(
+        finalize(() => this.deleting.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: () => {
           this.toast.show(this.language.translate('profile.danger.success'), {

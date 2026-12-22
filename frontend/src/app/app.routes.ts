@@ -13,7 +13,7 @@ export const routes: Routes = [
     path: '',
     canActivate: [authGuard],
     loadComponent: () =>
-      import('./shared/components/layout/app-shell.component').then((m) => m.AppShellComponent),
+      import('./pages/shell/app-shell.component').then((m) => m.AppShellComponent),
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'home' },
       {

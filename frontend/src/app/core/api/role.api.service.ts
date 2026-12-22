@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { AppConfigService } from '../services/app-config.service';
-import { PageResponse } from '../../shared/models/page.model';
+import { PageDto } from '../../shared/models/page.model';
 import {
   CreateRoleReq,
   PermissionDto,
@@ -21,7 +21,7 @@ export class RoleApiService {
     return `${this.configService.apiUrl()}/v1/iam/roles`;
   }
 
-  searchRoles(params: RoleSearchParams): Observable<PageResponse<RoleDto>> {
+  searchRoles(params: RoleSearchParams): Observable<PageDto<RoleDto>> {
     const httpParams = toHttpParams({
       keyword: params.keyword,
       code: params.code,
@@ -32,7 +32,7 @@ export class RoleApiService {
       sortDirection: params.sortDirection ?? 'ASC',
     });
     return this.http
-      .get<PageResponse<RoleDto>>(this.apiUrl, { params: httpParams, withCredentials: true })
+      .get<PageDto<RoleDto>>(this.apiUrl, { params: httpParams, withCredentials: true })
       .pipe(map((page) => ({ ...page, content: (page.content ?? []).map((r) => this.mapRole(r)) })));
   }
 

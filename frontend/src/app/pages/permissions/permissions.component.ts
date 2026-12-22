@@ -237,7 +237,10 @@ export class PermissionsComponent {
   protected loadCatalog(): void {
     this.permissionApi
       .listAllPermissions()
-      .pipe(finalize(() => undefined))
+      .pipe(
+        finalize(() => undefined),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: (items) => this.allPermissions.set(items ?? []),
         error: () => {},
@@ -370,22 +373,27 @@ export class PermissionsComponent {
       ? this.permissionApi.updatePermission(editing.id, payload)
       : this.permissionApi.createPermission(payload);
 
-    request$.pipe(finalize(() => this.formSaving.set(false))).subscribe({
-      next: (result) => {
-        this.toast.show(
-          this.language.translate(
-            editing ? 'permissions.form.editSuccess' : 'permissions.form.createSuccess',
-            { code: result.code },
-          ),
-          { severity: 'success' },
-        );
-        this.formSaving.set(false);
-        this.closeForm();
-        this.refreshTick.update((tick) => tick + 1);
-        this.loadCatalog();
-      },
-      error: () => {},
-    });
+    request$
+      .pipe(
+        finalize(() => this.formSaving.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (result) => {
+          this.toast.show(
+            this.language.translate(
+              editing ? 'permissions.form.editSuccess' : 'permissions.form.createSuccess',
+              { code: result.code },
+            ),
+            { severity: 'success' },
+          );
+          this.formSaving.set(false);
+          this.closeForm();
+          this.refreshTick.update((tick) => tick + 1);
+          this.loadCatalog();
+        },
+        error: () => {},
+      });
   }
 
   protected requestDelete(permission: PermissionDto): void {
@@ -399,11 +407,15 @@ export class PermissionsComponent {
           cancelText: this.language.translate('permissions.delete.cancel'),
         },
       )
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((confirmed: boolean) => {
         if (!confirmed) return;
         this.permissionApi
           .deletePermission(permission.id)
-          .pipe(finalize(() => undefined))
+          .pipe(
+            finalize(() => undefined),
+            takeUntilDestroyed(this.destroyRef),
+          )
           .subscribe({
             next: () => {
               this.toast.show(

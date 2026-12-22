@@ -1,4 +1,4 @@
-import { UserProfile } from './profile.model';
+import { UserProfile } from '../models/profile.model';
 
 export const testProfile = (overrides: Partial<UserProfile> = {}): UserProfile => ({
   id: 'u-1',

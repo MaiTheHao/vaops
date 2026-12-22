@@ -1,5 +1,6 @@
 import { NgComponentOutlet } from '@angular/common';
-import { Component, Type, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, Type, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import {
   LucideArrowRight,
@@ -63,6 +64,7 @@ interface QuickAction {
 })
 export class HomeComponent {
   private readonly dashApi = inject(DashboardApiService);
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly identity = inject(IdentityContextService);
   protected readonly language = inject(LanguageService);
 
@@ -179,7 +181,10 @@ export class HomeComponent {
     this.loadError.set(false);
     this.dashApi
       .getSummary()
-      .pipe(finalize(() => this.loading.set(false)))
+      .pipe(
+        finalize(() => this.loading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: (summary) => {
           this.summary.set(summary);

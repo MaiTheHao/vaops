@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -39,7 +39,7 @@ import { AvatarComponent } from '../../shared/components/ui/avatar.component';
 import { EmptyStateComponent } from '../../shared/components/ui/empty-state.component';
 import { PageHeaderComponent } from '../../shared/components/ui/page-header.component';
 import { PaginationComponent } from '../../shared/components/ui/pagination.component';
-import { PageResponse } from '../../shared/models/page.model';
+import { PageDto } from '../../shared/models/page.model';
 import { RoleDto } from '../../shared/models/role.model';
 import { CreateUserReq, UpdateUserReq, UserDto } from '../../shared/models/user.model';
 import { AppDatePipe } from '../../shared/pipes/date-time.pipe';
@@ -81,7 +81,7 @@ interface UsersQuery {
 
 interface SearchSuccess {
   ok: true;
-  page: PageResponse<UserDto>;
+  page: PageDto<UserDto>;
 }
 
 interface SearchFailure {
@@ -132,6 +132,7 @@ export class UsersComponent {
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
   private readonly dialogFactory = inject(DialogFactoryService);
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly language = inject(LanguageService);
 
   protected readonly pageSize = 10;
@@ -302,7 +303,11 @@ export class UsersComponent {
 
   constructor() {
     this.keywordInput$
-      .pipe(debounceTime(350), distinctUntilChanged(), takeUntilDestroyed())
+      .pipe(
+        debounceTime(350),
+        distinctUntilChanged(),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe((value) => {
         this.debouncedKeyword.set(value.trim());
         this.page.set(0);
@@ -330,7 +335,7 @@ export class UsersComponent {
               catchError(() => of<SearchResult>({ ok: false })),
             );
         }),
-        takeUntilDestroyed(),
+        takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((result) => {
         this.loading.set(false);
@@ -479,7 +484,10 @@ export class UsersComponent {
     };
     this.userApi
       .createUser(payload)
-      .pipe(finalize(() => this.formSaving.set(false)))
+      .pipe(
+        finalize(() => this.formSaving.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: (created) => {
           this.toast.show(
@@ -503,7 +511,10 @@ export class UsersComponent {
     };
     this.userApi
       .updateUser(editing.id, payload)
-      .pipe(finalize(() => this.formSaving.set(false)))
+      .pipe(
+        finalize(() => this.formSaving.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: (updated) => {
           this.toast.show(
@@ -511,7 +522,10 @@ export class UsersComponent {
             { severity: 'success' },
           );
           if (editing.id === this.currentUserId()) {
-            this.auth.fetchProfileOnce({ silent: false }).subscribe({ error: () => {} });
+            this.auth
+              .fetchProfileOnce({ silent: false })
+              .pipe(takeUntilDestroyed(this.destroyRef))
+              .subscribe({ error: () => {} });
           }
           this.formOpen.set(false);
           this.editingUser.set(null);
@@ -535,7 +549,10 @@ export class UsersComponent {
     this.roleOptionsError.set(false);
     this.roleApi
       .listAllRoles()
-      .pipe(finalize(() => this.roleOptionsLoading.set(false)))
+      .pipe(
+        finalize(() => this.roleOptionsLoading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: (roles) => {
           this.roleOptions.set([...roles].sort((a, b) => a.code.localeCompare(b.code)));
@@ -556,7 +573,10 @@ export class UsersComponent {
     this.rolesOpen.set(true);
     this.ensureRolesLoaded();
 
-    this.userApi.getUserRoles(user.id).subscribe({
+    this.userApi
+      .getUserRoles(user.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
       next: (roles) => {
         if (!this.rolesOpen() || this.rolesTarget()?.id !== user.id) return;
         const fetched = roles.map((role) => role.id).filter((id): id is string => Boolean(id));
@@ -616,7 +636,10 @@ export class UsersComponent {
     }
 
     forkJoin(requests)
-      .pipe(finalize(() => this.rolesSaving.set(false)))
+      .pipe(
+        finalize(() => this.rolesSaving.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: () => {
           this.toast.show(
@@ -624,7 +647,10 @@ export class UsersComponent {
             { severity: 'success' },
           );
           if (target.id === this.currentUserId()) {
-            this.auth.fetchProfileOnce({ silent: false }).subscribe({ error: () => {} });
+            this.auth
+              .fetchProfileOnce({ silent: false })
+              .pipe(takeUntilDestroyed(this.destroyRef))
+              .subscribe({ error: () => {} });
           }
           this.rolesOpen.set(false);
           this.rolesTarget.set(null);
@@ -653,6 +679,7 @@ export class UsersComponent {
             this.detailLoading.set(false);
           }
         }),
+        takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
         next: (detail) => {
@@ -707,12 +734,16 @@ export class UsersComponent {
           cancelText: this.language.translate('common.cancel'),
         },
       )
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((confirmed: boolean) => {
         if (!confirmed) return;
         this.statusBusyId.set(user.id);
         this.userApi
           .toggleUserStatus(user.id, nextActive)
-          .pipe(finalize(() => this.statusBusyId.update((id) => (id === user.id ? null : id))))
+          .pipe(
+            finalize(() => this.statusBusyId.update((id) => (id === user.id ? null : id))),
+            takeUntilDestroyed(this.destroyRef),
+          )
           .subscribe({
             next: () => {
               const successKey = nextActive
@@ -743,9 +774,13 @@ export class UsersComponent {
           cancelText: this.language.translate('users.delete.cancel'),
         },
       )
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((confirmed: boolean) => {
         if (!confirmed) return;
-        this.userApi.deleteUser(user.id).subscribe({
+        this.userApi
+          .deleteUser(user.id)
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe({
           next: () => {
             this.toast.show(this.language.translate('users.delete.success', { name }), {
               severity: 'success',

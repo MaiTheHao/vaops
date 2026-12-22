@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { AppConfigService } from '../services/app-config.service';
-import { PageResponse } from '../../shared/models/page.model';
+import { PageDto } from '../../shared/models/page.model';
 import {
   CreatePermissionReq,
   PermissionDto,
@@ -20,7 +20,7 @@ export class PermissionApiService {
     return `${this.configService.apiUrl()}/v1/iam/permissions`;
   }
 
-  searchPermissions(params: PermissionSearchParams): Observable<PageResponse<PermissionDto>> {
+  searchPermissions(params: PermissionSearchParams): Observable<PageDto<PermissionDto>> {
     const httpParams = toHttpParams({
       keyword: params.keyword,
       resource: params.resource,
@@ -32,7 +32,7 @@ export class PermissionApiService {
       sortDirection: params.sortDirection ?? 'ASC',
     });
     return this.http
-      .get<PageResponse<PermissionDto>>(this.apiUrl, {
+      .get<PageDto<PermissionDto>>(this.apiUrl, {
         params: httpParams,
         withCredentials: true,
       })

@@ -27,7 +27,7 @@ import { LucideChevronLeft, LucideChevronRight } from '@lucide/angular';
             [attr.aria-label]="'common.pagination.prev' | translate"
             (click)="goTo(page() - 1)"
           >
-            <svg lucideChevronLeft class="size-4"></svg>
+            <svg lucideChevronLeft class="size-4" aria-hidden="true"></svg>
           </button>
 
           @for (item of visiblePages(); track $index) {
@@ -63,7 +63,7 @@ import { LucideChevronLeft, LucideChevronRight } from '@lucide/angular';
             [attr.aria-label]="'common.pagination.next' | translate"
             (click)="goTo(page() + 1)"
           >
-            <svg lucideChevronRight class="size-4"></svg>
+            <svg lucideChevronRight class="size-4" aria-hidden="true"></svg>
           </button>
         </div>
       </nav>

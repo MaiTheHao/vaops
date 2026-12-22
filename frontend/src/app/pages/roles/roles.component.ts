@@ -38,7 +38,7 @@ import { EmptyStateComponent } from '../../shared/components/ui/empty-state.comp
 import { PaginationComponent } from '../../shared/components/ui/pagination.component';
 import { ModalComponent } from '../../shared/components/modal/modal.component';
 import { AppDatePipe } from '../../shared/pipes/date-time.pipe';
-import { PageResponse } from '../../shared/models/page.model';
+import { PageDto } from '../../shared/models/page.model';
 import { PermissionDto, RoleDto } from '../../shared/models/role.model';
 import {
   roleBadgeClass as resolveRoleBadgeClass,
@@ -55,7 +55,7 @@ type RoleStatusFilter = 'all' | 'active' | 'inactive';
 type RoleSortKey = 'codeAsc' | 'codeDesc' | 'newest';
 
 type RoleLoadResult =
-  | { ok: true; page: PageResponse<RoleDto> }
+  | { ok: true; page: PageDto<RoleDto> }
   | { ok: false };
 
 const SORT_PARAMS: Record<RoleSortKey, { sortBy: string; sortDirection: 'ASC' | 'DESC' }> = {
@@ -367,7 +367,10 @@ export class RolesComponent {
         });
 
     request$
-      .pipe(finalize(() => this.formSaving.set(false)))
+      .pipe(
+        finalize(() => this.formSaving.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: (result) => {
           const key = editing ? 'roles.form.editSuccess' : 'roles.form.createSuccess';
@@ -391,6 +394,7 @@ export class RolesComponent {
     const cancelText = this.language.translate('roles.delete.cancel');
     this.dialog
       .open('confirm', title, message, { confirmText, cancelText })
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((ok: boolean) => {
         if (ok) {
           this.deleteRole(role);
@@ -399,7 +403,10 @@ export class RolesComponent {
   }
 
   private deleteRole(role: RoleDto): void {
-    this.roleApi.deleteRole(role.id).subscribe({
+    this.roleApi
+      .deleteRole(role.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
       next: () => {
         this.toast.show(
           this.language.translate('roles.delete.success', { code: role.code }),
@@ -443,7 +450,10 @@ export class RolesComponent {
       role: this.roleApi.getRole(role.id),
       permissions: this.permissionApi.listAllPermissions(),
     })
-      .pipe(finalize(() => this.matrixLoading.set(false)))
+      .pipe(
+        finalize(() => this.matrixLoading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: ({ role: fresh, permissions }) => {
           this.allPermissions.set(permissions);
@@ -564,7 +574,10 @@ export class RolesComponent {
 
     this.matrixSaving.set(true);
     forkJoin(operations)
-      .pipe(finalize(() => this.matrixSaving.set(false)))
+      .pipe(
+        finalize(() => this.matrixSaving.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: () => {
           this.toast.show(

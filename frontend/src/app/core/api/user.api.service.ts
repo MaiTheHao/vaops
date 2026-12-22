@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { AppConfigService } from '../services/app-config.service';
-import { PageResponse } from '../../shared/models/page.model';
+import { PageDto } from '../../shared/models/page.model';
 import { RoleSummary } from '../../shared/models/profile.model';
 import { normalizeRoleSummaries } from '../mappers/profile.mapper';
 import {
@@ -22,7 +22,7 @@ export class UserApiService {
     return `${this.configService.apiUrl()}/v1/iam/users`;
   }
 
-  searchUsers(params: UserSearchParams): Observable<PageResponse<UserDto>> {
+  searchUsers(params: UserSearchParams): Observable<PageDto<UserDto>> {
     const httpParams = toHttpParams({
       keyword: params.keyword,
       isActive: params.isActive,
@@ -32,7 +32,7 @@ export class UserApiService {
       sortDirection: params.sortDirection,
     });
     return this.http
-      .get<PageResponse<UserDto>>(this.apiUrl, { params: httpParams, withCredentials: true })
+      .get<PageDto<UserDto>>(this.apiUrl, { params: httpParams, withCredentials: true })
       .pipe(map((page) => this.mapPage(page)));
   }
 
@@ -87,7 +87,7 @@ export class UserApiService {
     });
   }
 
-  private mapPage(page: PageResponse<UserDto>): PageResponse<UserDto> {
+  private mapPage(page: PageDto<UserDto>): PageDto<UserDto> {
     return {
       ...page,
       content: (page.content ?? []).map((user) => this.mapUser(user)),

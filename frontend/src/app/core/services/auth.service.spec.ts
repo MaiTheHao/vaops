@@ -9,7 +9,7 @@ import { DomainErrorPresenter } from '../error/domain-error-presenter.service';
 import { ApiErrorMapper } from '../mappers/api-error.mapper';
 import { LanguageService } from './language.service';
 import { ToastService } from '../../shared/components/toast/toast.service';
-import { testProfile } from '../../shared/models/profile.test-fixture';
+import { testProfile } from '../../shared/testing/profile.test-fixture';
 import { ErrorActionType } from '../../shared/models/domain-error.model';
 import { AuthService } from './auth.service';
 

@@ -1,7 +1,12 @@
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { CdkDialogWrapper } from './core/cdk-dialog.wrapper';
-import { DialogStrategy } from './strategy/dialog.strategy';
+import {
+  ConfirmDialogExtra,
+  DialogExtra,
+  DialogStrategy,
+  DomainErrorDialogExtra,
+} from './strategy/dialog.strategy';
 import { ConfirmStrategy } from './strategy/confirm.strategy';
 import { InfoStrategy } from './strategy/info.strategy';
 import { ErrorStrategy } from './strategy/error.strategy';
@@ -16,13 +21,30 @@ export class DialogFactoryService {
   private readonly wrapper = inject(CdkDialogWrapper);
   private readonly languageService = inject(LanguageService);
 
-  private readonly strategies: Record<DialogType, DialogStrategy> = {
+  private readonly strategies: Record<DialogType, DialogStrategy<unknown, DialogExtra>> = {
     confirm: new ConfirmStrategy(),
     info: new InfoStrategy(),
     error: new ErrorStrategy()
   };
 
-  open(type: DialogType, title: string, message: string, extra?: any): Observable<any> {
+  open(
+    type: 'confirm',
+    title: string,
+    message: string,
+    extra?: ConfirmDialogExtra,
+  ): Observable<boolean>;
+  open(
+    type: 'info' | 'error',
+    title: string,
+    message: string,
+    extra?: DomainErrorDialogExtra,
+  ): Observable<void>;
+  open(
+    type: DialogType,
+    title: string,
+    message: string,
+    extra?: DialogExtra,
+  ): Observable<unknown> {
     const strategy = this.strategies[type];
     if (!strategy) {
       throw new Error(`Dialog type "${type}" is not supported by DialogFactoryService.`);
@@ -33,8 +55,8 @@ export class DialogFactoryService {
   openDomainError(
     error: DomainError,
     resolved?: { title: string; message: string },
-  ): Observable<any> {
-    const type: DialogType =
+  ): Observable<void> {
+    const type: 'info' | 'error' =
       error.severity === ErrorSeverity.ERROR || error.severity === ErrorSeverity.CRITICAL
         ? 'error'
         : 'info';
